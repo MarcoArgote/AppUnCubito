@@ -67,7 +67,7 @@ export function ExpensesTable({ selectedMonth }: { selectedMonth: string }) {
                   <Badge variant="outline">{categoryTranslations[expense.category] || expense.category}</Badge>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">{expense.notes || 'N/A'}</TableCell>
-                <TableCell className="text-right">{expense.amount.toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}</TableCell>
+                <TableCell className="text-right">{expense.amount.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}</TableCell>
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

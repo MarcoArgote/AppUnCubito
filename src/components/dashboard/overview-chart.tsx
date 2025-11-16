@@ -55,7 +55,7 @@ export function OverviewChart({ selectedMonth }: { selectedMonth: string }) {
               fontSize={12}
               tickLine={false}
               axisLine={false}
-              tickFormatter={(value) => `$${value}`}
+              tickFormatter={(value) => `Bs ${value}`}
             />
             <Tooltip
               cursor={{ fill: 'hsl(var(--muted))' }}

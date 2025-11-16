@@ -28,13 +28,13 @@ export function SummaryCards({ selectedMonth }: { selectedMonth: string }) {
   const summaries = [
     {
       title: "Ingresos Totales",
-      amount: totalIncome.toLocaleString('es-CO', { style: 'currency', currency: 'COP' }),
+      amount: totalIncome.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' }),
       description: `en ${selectedMonth}`,
       icon: DollarSign,
     },
     {
       title: "Gastos Totales",
-      amount: totalExpenses.toLocaleString('es-CO', { style: 'currency', currency: 'COP' }),
+      amount: totalExpenses.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' }),
       description: `en ${selectedMonth}`,
       icon: Wallet,
     },
@@ -46,7 +46,7 @@ export function SummaryCards({ selectedMonth }: { selectedMonth: string }) {
     },
     {
       title: "Saldo Neto",
-      amount: netBalance.toLocaleString('es-CO', { style: 'currency', currency: 'COP' }),
+      amount: netBalance.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' }),
       description: `en ${selectedMonth}`,
       icon: DollarSign,
       isAccent: true,

@@ -62,7 +62,7 @@ export function RecentTransactions({ selectedMonth }: { selectedMonth: string })
                     <div className="text-sm text-muted-foreground">{trip.material}</div>
                   </TableCell>
                   <TableCell className="text-right">
-                    {trip.price.toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}
+                    {trip.price.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}
                   </TableCell>
                 </TableRow>
               )) : <TableRow><TableCell colSpan={2} className="text-center text-muted-foreground">No hay viajes este mes.</TableCell></TableRow>}
@@ -85,7 +85,7 @@ export function RecentTransactions({ selectedMonth }: { selectedMonth: string })
                      {expense.notes && <div className="text-sm text-muted-foreground">{expense.notes}</div>}
                   </TableCell>
                   <TableCell className="text-right">
-                    - {expense.amount.toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}
+                    - {expense.amount.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}
                   </TableCell>
                 </TableRow>
               )) : <TableRow><TableCell colSpan={2} className="text-center text-muted-foreground">No hay gastos este mes.</TableCell></TableRow>}

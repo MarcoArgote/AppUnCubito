@@ -61,7 +61,7 @@ export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
                     <Badge variant="secondary">{trip.material}</Badge>
                 </TableCell>
                 <TableCell className="hidden md:table-cell text-right">{trip.cubes}</TableCell>
-                <TableCell className="text-right">{trip.price.toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}</TableCell>
+                <TableCell className="text-right">{trip.price.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}</TableCell>
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

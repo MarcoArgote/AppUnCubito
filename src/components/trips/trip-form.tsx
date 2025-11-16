@@ -58,7 +58,7 @@ export function TripForm() {
             <Input id="cubes" name="cubes" type="number" step="0.1" placeholder="12" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="price">Precio ($)</Label>
+            <Label htmlFor="price">Precio (BOB)</Label>
             <Input id="price" name="price" type="number" step="0.01" placeholder="350" />
           </div>
         </div>
