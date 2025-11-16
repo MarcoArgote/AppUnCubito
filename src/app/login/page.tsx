@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { TruckIcon } from '@/components/icons';
+import Link from 'next/link';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -59,9 +60,9 @@ export default function LoginPage() {
             </Button>
             <p className="mt-4 text-center text-sm text-muted-foreground">
               ¿No tienes una cuenta?{' '}
-              <a href="#" className="text-primary underline">
+              <Link href="/register" className="text-primary underline">
                 Regístrate
-              </a>
+              </Link>
             </p>
           </CardFooter>
         </form>
