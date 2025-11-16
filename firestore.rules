@@ -1,0 +1,100 @@
+/**
+ * @fileoverview Firestore Security Rules for VolquetaDiario application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model. Each user can only access their own data.
+ *
+ * Data Structure:
+ * All data is nested under /users/{userId}. Trips and expenses are stored as subcollections under each user.
+ *
+ * Key Security Decisions:
+ * - Users can only create, read, update, and delete their own data.
+ * - Listing other users' data is disallowed.
+ * - The rules rely on path-based authorization, ensuring that the `userId` in the path matches the authenticated user's UID.
+ *
+ * Denormalization for Authorization:
+ * This ruleset relies on path-based authorization. The userId is present in the document path, so no data denormalization is needed in the document itself.
+ *
+ * Structural Segregation:
+ * The data is structured to keep user-specific data separate, simplifying security rules and improving performance.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Manages user profile information. Only the authenticated user can read or write their own profile.
+     * @path /users/{userId}
+     * @allow (create) - Authenticated user creates their own profile with matching userId.
+     * @allow (get, update, delete) - Authenticated user reads/updates/deletes their own profile with matching userId.
+     * @deny (create) - User attempts to create a profile with a userId that doesn't match their own.
+     * @deny (get, update, delete) - User attempts to read/update/delete another user's profile.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false; // No listing of users.
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Manages trip log entries for a specific user. Only the authenticated user can manage their own trips.
+     * @path /users/{userId}/trips/{tripId}
+     * @allow (create) - Authenticated user creates a new trip under their userId.
+     * @allow (get, list, update, delete) - Authenticated user reads/lists/updates/deletes their own trips.
+     * @deny (create) - User attempts to create a trip under another user's userId.
+     * @deny (get, list, update, delete) - User attempts to read/list/update/delete another user's trips.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data.
+     */
+    match /users/{userId}/trips/{tripId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) && resource != null;
+      allow delete: if isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Manages expense entries for a specific user. Only the authenticated user can manage their own expenses.
+     * @path /users/{userId}/expenses/{expenseId}
+     * @allow (create) - Authenticated user creates a new expense under their userId.
+     * @allow (get, list, update, delete) - Authenticated user reads/lists/updates/deletes their own expenses.
+     * @deny (create) - User attempts to create an expense under another user's userId.
+     * @deny (get, list, update, delete) - User attempts to read/list/update/delete another user's expenses.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data.
+     */
+    match /users/{userId}/expenses/{expenseId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) && resource != null;
+      allow delete: if isOwner(userId) && resource != null;
+    }
+  }
+}

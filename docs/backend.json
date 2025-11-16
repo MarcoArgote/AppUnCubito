@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the VolquetaDiario application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "The user's username."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email"
+      ]
+    },
+    "Trip": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Trip",
+      "type": "object",
+      "description": "Represents a single trip log entry.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Trip entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Trip)"
+        },
+        "clientName": {
+          "type": "string",
+          "description": "Name of the client for the trip."
+        },
+        "address": {
+          "type": "string",
+          "description": "Address where the work was performed."
+        },
+        "material": {
+          "type": "string",
+          "description": "Description of the material or work done."
+        },
+        "cubicMeters": {
+          "type": "number",
+          "description": "Number of cubic meters delivered or worked."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price charged for the trip."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the trip.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "clientName",
+        "address",
+        "material",
+        "cubicMeters",
+        "price",
+        "date"
+      ]
+    },
+    "Expense": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Expense",
+      "type": "object",
+      "description": "Represents an expense incurred.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Expense entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Expense)"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the expense.",
+          "format": "date-time"
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the expense (e.g., fuel, maintenance)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the expense."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of the expense."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "category",
+        "description",
+        "amount"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. This is the root for all user-owned data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/trips/{tripId}",
+        "definition": {
+          "entityName": "Trip",
+          "schema": {
+            "$ref": "#/backend/entities/Trip"
+          },
+          "description": "Stores trip log entries for a specific user. Enforces path-based ownership for security.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "tripId",
+              "description": "The unique identifier for the trip."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/expenses/{expenseId}",
+        "definition": {
+          "entityName": "Expense",
+          "schema": {
+            "$ref": "#/backend/entities/Expense"
+          },
+          "description": "Stores expense entries for a specific user. Enforces path-based ownership for security.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "expenseId",
+              "description": "The unique identifier for the expense."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure data security, scalability, and ease of querying, following the principles of Authorization Independence, Structural Segregation, and Access Modeling. User data and associated trips and expenses are stored in hierarchical paths, enabling simple and efficient security rules based on ownership. This design avoids complex `get()` calls in security rules, promoting atomic operations and simplifying debugging.\n\nEach user has their own subcollections for `trips` and `expenses`. This structural segregation allows for homogeneous security postures within each collection. Path-based ownership (`/users/{userId}/trips/{tripId}` and `/users/{userId}/expenses/{expenseId}`) simplifies authorization rules. This structure directly represents the User 1:N Trip and User 1:N Expense relationships, enhancing security and efficiency.\n\nThis design supports the required QAPs (Queries Are Not Filters) by ensuring that listing operations can be secured effectively. Because authorization is based on path-based ownership, rules can precisely control which users can list trips and expenses. All documents within a collection share the same security requirements, avoiding the need for complex filtering logic within the rules themselves."
+  }
+}
