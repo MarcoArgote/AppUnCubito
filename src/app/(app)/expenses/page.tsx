@@ -23,6 +23,13 @@ import {
 } from "@/components/ui/select";
 import type { Expense } from "@/lib/types";
 import { allExpenses } from "@/lib/data";
+import { useToast } from "@/hooks/use-toast";
+import papaparse from "papaparse";
+
+const getMonthName = (dateStr: string) => {
+    const date = new Date(`${dateStr}T00:00:00`);
+    return date.toLocaleString('es-CO', { month: 'long', timeZone: 'UTC' });
+}
 
 export default function ExpensesPage() {
   const [selectedMonth, setSelectedMonth] = useState<string>(
@@ -30,6 +37,7 @@ export default function ExpensesPage() {
   );
   const [isNewExpenseDialogOpen, setIsNewExpenseDialogOpen] = useState(false);
   const [expensesData, setExpensesData] = useState<Expense[]>(allExpenses);
+  const { toast } = useToast();
 
   const forceUpdate = useCallback(() => {
     setExpensesData([...allExpenses]);
@@ -43,7 +51,43 @@ export default function ExpensesPage() {
       allExpenses.unshift(expense);
     }
     forceUpdate();
+    setIsNewExpenseDialogOpen(false);
   };
+  
+  const handleExport = () => {
+    const monthExpenses = expensesData.filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
+    
+    if (monthExpenses.length === 0) {
+      toast({
+        title: "No hay datos para exportar",
+        description: `No hay gastos registrados en ${selectedMonth}.`,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const dataToExport = monthExpenses.map(e => ({
+      ID: e.id,
+      Fecha: e.date,
+      Categoria: e.category,
+      Monto: e.amount,
+      Notas: e.notes || ''
+    }));
+
+    const csv = papaparse.unparse(dataToExport);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    if (link.download !== undefined) {
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", `gastos_${selectedMonth}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
 
   const months = [
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -69,7 +113,7 @@ export default function ExpensesPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline">
+            <Button variant="outline" onClick={handleExport}>
               <FileDown className="mr-2 h-4 w-4" />
               Exportar
             </Button>
