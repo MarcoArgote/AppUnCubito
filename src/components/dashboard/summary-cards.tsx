@@ -1,30 +1,53 @@
+'use client';
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, Truck, Wallet } from "lucide-react";
+import { useMemo } from 'react';
+import { allTrips, allExpenses } from '@/lib/data';
 
-export function SummaryCards() {
+const getMonthName = (dateStr: string) => {
+  const date = new Date(dateStr);
+  return date.toLocaleString('es-CO', { month: 'long' });
+}
+
+export function SummaryCards({ selectedMonth }: { selectedMonth: string }) {
+
+  const { totalIncome, totalExpenses, totalTrips, netBalance } = useMemo(() => {
+    const filteredTrips = allTrips.filter(trip => getMonthName(trip.date) === selectedMonth.toLowerCase());
+    const filteredExpenses = allExpenses.filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
+
+    const totalIncome = filteredTrips.reduce((sum, trip) => sum + trip.price, 0);
+    const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+    const totalTrips = filteredTrips.length;
+    const netBalance = totalIncome - totalExpenses;
+    
+    return { totalIncome, totalExpenses, totalTrips, netBalance };
+  }, [selectedMonth]);
+
+
   const summaries = [
     {
       title: "Ingresos Totales",
-      amount: "$45,231.89",
-      change: "+20.1% desde el mes pasado",
+      amount: totalIncome.toLocaleString('es-CO', { style: 'currency', currency: 'COP' }),
+      description: `en ${selectedMonth}`,
       icon: DollarSign,
     },
     {
       title: "Gastos Totales",
-      amount: "$12,789.45",
-      change: "+15.2% desde el mes pasado",
+      amount: totalExpenses.toLocaleString('es-CO', { style: 'currency', currency: 'COP' }),
+      description: `en ${selectedMonth}`,
       icon: Wallet,
     },
     {
       title: "Viajes Totales",
-      amount: "235",
-      change: "+32 viajes desde el mes pasado",
+      amount: totalTrips.toString(),
+      description: `en ${selectedMonth}`,
       icon: Truck,
     },
     {
       title: "Saldo Neto",
-      amount: "$32,442.44",
-      change: "+22.5% desde el mes pasado",
+      amount: netBalance.toLocaleString('es-CO', { style: 'currency', currency: 'COP' }),
+      description: `en ${selectedMonth}`,
       icon: DollarSign,
       isAccent: true,
     },
@@ -40,7 +63,7 @@ export function SummaryCards() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{summary.amount}</div>
-            <p className={`text-xs ${summary.isAccent ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{summary.change}</p>
+            <p className={`text-xs ${summary.isAccent ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{summary.description}</p>
           </CardContent>
         </Card>
       ))}

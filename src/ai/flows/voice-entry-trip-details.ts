@@ -15,7 +15,7 @@ const VoiceEntryForTripDetailsInputSchema = z.object({
   voiceNote: z
     .string()
     .describe(
-      'A voice note containing the trip details, as a data URI that must include a MIME type and use Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.' 
+      'The recorded voice note as text. This should contain the details of the trip, such as client, material, quantity, and price.'
     ),
 });
 export type VoiceEntryForTripDetailsInput = z.infer<
@@ -24,7 +24,7 @@ export type VoiceEntryForTripDetailsInput = z.infer<
 
 const VoiceEntryForTripDetailsOutputSchema = z.object({
   clientName: z.string().describe('The name of the client.'),
-  address: z.string().describe('The address of the destination.'),
+  address: z.string().describe('The address of the destination. If not mentioned, set to an empty string.'),
   material: z.string().describe('The material or work done.'),
   cubes: z.number().describe('The number of cubic meters.'),
   price: z.number().describe('The price for the trip.'),
@@ -43,18 +43,22 @@ const prompt = ai.definePrompt({
   name: 'voiceEntryForTripDetailsPrompt',
   input: {schema: VoiceEntryForTripDetailsInputSchema},
   output: {schema: VoiceEntryForTripDetailsOutputSchema},
-  prompt: `You are an AI assistant that extracts trip details from voice notes. The user will provide a voice note, and you will extract the following information:
+  prompt: `You are an AI assistant that extracts trip details from a user's voice note in Spanish. The user will provide a sentence, and you will extract the following information:
 
 - Client Name: The name of the client.
-- Address: The address of the destination.
-- Material: The material or work done.
-- Cubes: The number of cubic meters.
+- Address: The address of the destination. If the address is not mentioned, you should output an empty string for the address.
+- Material: The material or work done (e.g., 'arena', 'grava').
+- Cubes: The quantity in cubic meters (e.g., '1 cubo', '10 metros').
 - Price: The price for the trip.
 
-Voice Note: {{media url=voiceNote}}
+Voice Note: {{{voiceNote}}}
 
-Extract the information from the voice note and return it in JSON format.`,
+Example: "llevé 1 cubo de arena a Constructora XYZ por 320"
+Output for example: { "clientName": "Constructora XYZ", "address": "", "material": "arena", "cubes": 1, "price": 320 }
+
+Extract the information from the provided voice note and return it in JSON format.`,
 });
+
 
 const voiceEntryForTripDetailsFlow = ai.defineFlow(
   {

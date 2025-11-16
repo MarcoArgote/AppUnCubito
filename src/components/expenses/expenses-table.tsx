@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Table,
   TableBody,
@@ -17,15 +19,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import type { Expense } from '@/lib/types';
-
-const expenses: Expense[] = [
-    { id: '1', category: "Fuel", amount: 150, date: "2023-10-26" },
-    { id: '2', category: "Maintenance", amount: 300, date: "2023-10-25", notes: "Cambio de aceite" },
-    { id: '3', category: "Tolls", amount: 25, date: "2023-10-24" },
-    { id: '4', category: "Fuel", amount: 145, date: "2023-10-23" },
-    { id: '5', category: "Other", amount: 75, date: "2023-10-22", notes: "Tarifa de parqueo" },
-];
+import { useMemo } from 'react';
+import { allExpenses } from '@/lib/data';
 
 const categoryTranslations: {[key: string]: string} = {
   "Fuel": "Combustible",
@@ -34,12 +29,22 @@ const categoryTranslations: {[key: string]: string} = {
   "Other": "Otro"
 }
 
-export function ExpensesTable() {
+const getMonthName = (dateStr: string) => {
+  const date = new Date(dateStr);
+  return date.toLocaleString('es-CO', { month: 'long' });
+}
+
+
+export function ExpensesTable({ selectedMonth }: { selectedMonth: string }) {
+  const expenses = useMemo(() => {
+    return allExpenses.filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
+  }, [selectedMonth]);
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Historial de Gastos</CardTitle>
-        <CardDescription>Un registro completo de sus gastos.</CardDescription>
+        <CardDescription>Un registro de sus gastos para {selectedMonth.charAt(0).toUpperCase() + selectedMonth.slice(1)}.</CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
@@ -55,7 +60,7 @@ export function ExpensesTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {expenses.map((expense) => (
+            {expenses.length > 0 ? expenses.map((expense) => (
               <TableRow key={expense.id}>
                 <TableCell>{new Date(expense.date).toLocaleDateString()}</TableCell>
                 <TableCell>
@@ -79,7 +84,13 @@ export function ExpensesTable() {
                   </DropdownMenu>
                 </TableCell>
               </TableRow>
-            ))}
+            )) : (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center h-24">
+                  No hay gastos para este mes.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>

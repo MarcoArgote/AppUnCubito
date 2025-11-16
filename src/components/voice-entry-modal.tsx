@@ -33,104 +33,87 @@ const SpeechRecognition =
 export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted }: VoiceEntryModalProps) {
   const [status, setStatus] = useState<Status>('idle');
   const [transcript, setTranscript] = useState('');
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const speechRecognitionRef = useRef<SpeechRecognition | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
   const { toast } = useToast();
 
   const entryTypeSpanish = entryType === 'trip' ? 'viaje' : 'gasto';
 
   useEffect(() => {
+    if (!SpeechRecognition) {
+      toast({ title: 'Navegador no compatible', description: 'El reconocimiento de voz no es compatible con este navegador.', variant: 'destructive' });
+      return;
+    }
+
+    // Initialize SpeechRecognition
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'es-ES';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    
+    recognition.onresult = (event) => {
+      let interim = '';
+      let final = '';
+      for (let i = 0; i < event.results.length; ++i) {
+        if (event.results[i].isFinal) {
+          final += event.results[i][0].transcript;
+        } else {
+          interim += event.results[i][0].transcript;
+        }
+      }
+      setTranscript(final + interim);
+    };
+
+    recognition.onerror = (event) => {
+        console.error('Speech recognition error', event.error);
+        setStatus('error');
+        toast({ title: 'Error de Reconocimiento', description: 'No se pudo procesar el audio.', variant: 'destructive' });
+    }
+
+    speechRecognitionRef.current = recognition;
+
     // Clean up on unmount
     return () => {
-      mediaRecorderRef.current?.stop();
       speechRecognitionRef.current?.stop();
     };
   }, []);
 
-  const startRecording = async () => {
-    setStatus('recording');
-    setTranscript('');
-    audioChunksRef.current = [];
-    
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (entryType === 'trip') {
-        mediaRecorderRef.current = new MediaRecorder(stream);
-        mediaRecorderRef.current.ondataavailable = (event) => {
-          audioChunksRef.current.push(event.data);
-        };
-        mediaRecorderRef.current.onstop = processAudio;
-        mediaRecorderRef.current.start();
-      } else { // expense
-        if (!SpeechRecognition) {
-          toast({ title: 'Navegador no compatible', description: 'El reconocimiento de voz no es compatible con este navegador.', variant: 'destructive' });
-          setStatus('error');
-          return;
-        }
-        speechRecognitionRef.current = new SpeechRecognition();
-        speechRecognitionRef.current.lang = 'es-ES';
-        speechRecognitionRef.current.continuous = true;
-        speechRecognitionRef.current.interimResults = true;
-        
-        speechRecognitionRef.current.onresult = (event) => {
-          let interim = '';
-          let final = '';
-          for (let i = 0; i < event.results.length; ++i) {
-            if (event.results[i].isFinal) {
-              final += event.results[i][0].transcript;
-            } else {
-              interim += event.results[i][0].transcript;
-            }
-          }
-          setTranscript(final + interim);
-        };
+  const startRecording = () => {
+    if (speechRecognitionRef.current) {
+        setStatus('recording');
+        setTranscript('');
         speechRecognitionRef.current.start();
-      }
-    } catch (err) {
-      console.error('Error accessing microphone:', err);
-      toast({ title: 'Error de Micrófono', description: 'No se pudo acceder al micrófono.', variant: 'destructive' });
-      setStatus('error');
+    } else {
+        setStatus('error');
+        toast({ title: 'Error de Micrófono', description: 'No se pudo inicializar el reconocimiento de voz.', variant: 'destructive' });
     }
   };
 
   const stopRecording = () => {
-    if (entryType === 'trip') {
-      mediaRecorderRef.current?.stop();
-    } else {
-      speechRecognitionRef.current?.stop();
-      setStatus('processing');
-      processText(transcript);
+    if (speechRecognitionRef.current) {
+        speechRecognitionRef.current.stop();
+        setStatus('processing');
+        // The final transcript will be processed by the onresult handler
+        // We add a small delay to ensure the final result is captured
+        setTimeout(() => {
+            processText(transcript);
+        }, 500);
     }
   };
-
-  const processAudio = async () => {
-    setStatus('processing');
-    const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-    const reader = new FileReader();
-    reader.readAsDataURL(audioBlob);
-    reader.onloadend = async () => {
-      const base64Audio = reader.result as string;
-      try {
-        const result = await voiceEntryForTripDetails({ voiceNote: base64Audio });
-        onDataExtracted(result);
-        setStatus('success');
-        setTimeout(() => setIsOpen(false), 1500);
-      } catch (e) {
-        console.error('AI processing error:', e);
-        setStatus('error');
-      }
-    };
-  };
-
+  
   const processText = async (text: string) => {
-    if (!text) {
+    if (!text.trim()) {
         setStatus('error');
         toast({ title: 'No se detectó voz', description: 'Por favor, intente grabar de nuevo.', variant: 'destructive'});
         return;
     }
+    
     try {
-      const result = await voiceEntryExpenseDetails({ voiceNote: text });
+      let result;
+      if (entryType === 'trip') {
+        result = await voiceEntryForTripDetails({ voiceNote: text });
+      } else { // expense
+        result = await voiceEntryExpenseDetails({ voiceNote: text });
+      }
       onDataExtracted(result);
       setStatus('success');
       setTimeout(() => setIsOpen(false), 1500);
@@ -147,6 +130,7 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
+      speechRecognitionRef.current?.stop();
       resetState();
     }
     setIsOpen(open);
@@ -162,7 +146,7 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
               <Mic className="relative h-20 w-20 text-accent" />
             </div>
             <p className="text-muted-foreground">Grabando... Diga los detalles de su {entryTypeSpanish}.</p>
-            {entryType === 'expense' && <p className="text-sm text-center p-2 bg-muted rounded-md">{transcript}</p>}
+            <p className="text-sm text-center p-2 bg-muted rounded-md min-h-[50px] w-full">{transcript}</p>
           </div>
         );
       case 'processing':
@@ -170,6 +154,7 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
           <div className="flex flex-col items-center gap-4">
             <Loader2 className="h-20 w-20 animate-spin text-primary" />
             <p className="text-muted-foreground">Procesando su nota de voz...</p>
+             <p className="text-sm text-center p-2 bg-muted rounded-md min-h-[50px] w-full">{transcript}</p>
           </div>
         );
       case 'success':

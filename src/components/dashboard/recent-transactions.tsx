@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Card,
   CardContent,
@@ -13,28 +15,34 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import type { Trip, Expense } from '@/lib/types';
 import { ScrollArea } from '../ui/scroll-area';
+import { useMemo } from 'react';
+import { allTrips, allExpenses } from '@/lib/data';
 
-const recentTrips: Omit<Trip, 'id'>[] = [
-    { clientName: "Constructora XYZ", address: "Av. Siempreviva 742", material: "Arena", cubes: 12, price: 350, date: "2023-10-26" },
-    { clientName: "Obras Civiles SAS", address: "Calle Falsa 123", material: "Grava", cubes: 10, price: 300, date: "2023-10-26" },
-    { clientName: "Constructora XYZ", address: "Av. Siempreviva 742", material: "Cemento", cubes: 8, price: 500, date: "2023-10-25" },
-];
+const getMonthName = (dateStr: string) => {
+  const date = new Date(dateStr);
+  return date.toLocaleString('es-CO', { month: 'long' });
+}
 
-const recentExpenses: Omit<Expense, 'id'>[] = [
-    { category: "Combustible", amount: 150, date: "2023-10-26" },
-    { category: "Mantenimiento", amount: 300, date: "2023-10-25", notes: "Cambio de aceite" },
-    { category: "Peajes", amount: 25, date: "2023-10-24" },
-];
+export function RecentTransactions({ selectedMonth }: { selectedMonth: string }) {
 
-export function RecentTransactions() {
+  const recentTrips = useMemo(() => {
+    return allTrips.filter(trip => getMonthName(trip.date) === selectedMonth.toLowerCase());
+  }, [selectedMonth]);
+
+  const recentExpenses = useMemo(() => {
+    return allExpenses.filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
+  }, [selectedMonth]);
+
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Actividad Reciente</CardTitle>
-        <CardDescription>Un vistazo rápido a sus últimos viajes y gastos.</CardDescription>
+        <CardDescription>
+          Vistazo a los viajes y gastos de {selectedMonth.charAt(0).toUpperCase() + selectedMonth.slice(1)}.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <ScrollArea className="h-[350px]">
@@ -47,7 +55,7 @@ export function RecentTransactions() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {recentTrips.map((trip, index) => (
+              {recentTrips.length > 0 ? recentTrips.map((trip, index) => (
                 <TableRow key={index}>
                   <TableCell>
                     <div className="font-medium">{trip.clientName}</div>
@@ -57,7 +65,7 @@ export function RecentTransactions() {
                     {trip.price.toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}
                   </TableCell>
                 </TableRow>
-              ))}
+              )) : <TableRow><TableCell colSpan={2} className="text-center text-muted-foreground">No hay viajes este mes.</TableCell></TableRow>}
             </TableBody>
           </Table>
 
@@ -70,7 +78,7 @@ export function RecentTransactions() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {recentExpenses.map((expense, index) => (
+              {recentExpenses.length > 0 ? recentExpenses.map((expense, index) => (
                 <TableRow key={index}>
                   <TableCell>
                     <div className="font-medium">{expense.category}</div>
@@ -80,7 +88,7 @@ export function RecentTransactions() {
                     - {expense.amount.toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}
                   </TableCell>
                 </TableRow>
-              ))}
+              )) : <TableRow><TableCell colSpan={2} className="text-center text-muted-foreground">No hay gastos este mes.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </ScrollArea>

@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Table,
   TableBody,
@@ -17,22 +19,24 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import type { Trip } from '@/lib/types';
+import { useMemo } from 'react';
+import { allTrips } from '@/lib/data';
 
-const trips: Trip[] = [
-  { id: '1', clientName: "Constructora XYZ", address: "Av. Siempreviva 742", material: "Arena", cubes: 12, price: 350, date: "2023-10-26" },
-  { id: '2', clientName: "Obras Civiles SAS", address: "Calle Falsa 123", material: "Grava", cubes: 10, price: 300, date: "2023-10-26" },
-  { id: '3', clientName: "Constructora XYZ", address: "Av. Siempreviva 742", material: "Cemento", cubes: 8, price: 500, date: "2023-10-25" },
-  { id: '4', clientName: "Pedro Pérez", address: "Finca La Esperanza", material: "Tierra Negra", cubes: 15, price: 450, date: "2023-10-24" },
-  { id: '5', clientName: "Obras Civiles SAS", address: "Calle Falsa 123", material: "Grava", cubes: 10, price: 300, date: "2023-10-23" },
-];
+const getMonthName = (dateStr: string) => {
+  const date = new Date(dateStr);
+  return date.toLocaleString('es-CO', { month: 'long' });
+}
 
-export function TripsTable() {
+export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
+  const trips = useMemo(() => {
+    return allTrips.filter(trip => getMonthName(trip.date) === selectedMonth.toLowerCase());
+  }, [selectedMonth]);
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Historial de Viajes</CardTitle>
-        <CardDescription>Un registro completo de sus viajes.</CardDescription>
+        <CardDescription>Un registro de sus viajes para {selectedMonth.charAt(0).toUpperCase() + selectedMonth.slice(1)}.</CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
@@ -49,7 +53,7 @@ export function TripsTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {trips.map((trip) => (
+            {trips.length > 0 ? trips.map((trip) => (
               <TableRow key={trip.id}>
                 <TableCell>{new Date(trip.date).toLocaleDateString()}</TableCell>
                 <TableCell className="font-medium">{trip.clientName}</TableCell>
@@ -74,7 +78,13 @@ export function TripsTable() {
                   </DropdownMenu>
                 </TableCell>
               </TableRow>
-            ))}
+            )) : (
+               <TableRow>
+                <TableCell colSpan={6} className="text-center h-24">
+                  No hay viajes para este mes.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>

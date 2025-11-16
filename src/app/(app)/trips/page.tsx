@@ -1,3 +1,5 @@
+'use client';
+
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { PlusCircle, FileDown } from "lucide-react";
@@ -11,8 +13,26 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useState } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 
 export default function TripsPage() {
+  const [selectedMonth, setSelectedMonth] = useState<string>(
+    new Date().toLocaleString('es-CO', { month: 'long' })
+  );
+
+  const months = [
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+  ];
+  
   return (
     <>
       <PageHeader 
@@ -20,6 +40,18 @@ export default function TripsPage() {
         description="Registre y administre todos sus viajes completados."
         actions={
           <div className="flex gap-2">
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Seleccione un mes" />
+                </SelectTrigger>
+                <SelectContent>
+                  {months.map(month => (
+                    <SelectItem key={month} value={month}>
+                      {month.charAt(0).toUpperCase() + month.slice(1)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             <Button variant="outline">
               <FileDown className="mr-2 h-4 w-4" />
               Exportar
@@ -44,7 +76,7 @@ export default function TripsPage() {
           </div>
         }
       />
-      <TripsTable />
+      <TripsTable selectedMonth={selectedMonth} />
     </>
   );
 }
