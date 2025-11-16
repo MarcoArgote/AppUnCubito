@@ -14,15 +14,52 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { TruckIcon } from '@/components/icons';
 import Link from 'next/link';
+import { initiateEmailSignUp, useAuth, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
+import { getAuth, onAuthStateChanged } from 'firebase/auth';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
 
-  const handleRegister = (e: React.FormEvent) => {
+
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, you'd handle registration and user creation here.
-    // For this prototype, we'll just navigate to the dashboard.
-    router.push('/dashboard');
+    try {
+      initiateEmailSignUp(auth, email, password);
+
+      onAuthStateChanged(getAuth(), (user) => {
+        if (user) {
+          const userRef = doc(firestore, 'users', user.uid);
+          setDocumentNonBlocking(userRef, {
+            id: user.uid,
+            username: name,
+            email: user.email,
+          }, { merge: true });
+
+          toast({
+            title: "Usuario registrado con éxito",
+            description: "Ahora puedes iniciar sesión.",
+          });
+          router.push('/login');
+        }
+      });
+
+    } catch (error: any) {
+       toast({
+        title: "Error de registro",
+        description: error.message,
+        variant: 'destructive'
+      });
+    }
   };
 
   return (
@@ -41,7 +78,7 @@ export default function RegisterPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Nombre</Label>
-              <Input id="name" placeholder="John Doe" required />
+              <Input id="name" placeholder="John Doe" required value={name} onChange={e => setName(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Correo Electrónico</Label>
@@ -50,11 +87,13 @@ export default function RegisterPage() {
                 type="email"
                 placeholder="conductor@example.com"
                 required
+                value={email}
+                onChange={e => setEmail(e.target.value)}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Contraseña</Label>
-              <Input id="password" type="password" required />
+              <Input id="password" type="password" required value={password} onChange={e => setPassword(e.target.value)} />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col">

@@ -14,16 +14,39 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { TruckIcon } from '@/components/icons';
 import Link from 'next/link';
+import { initiateEmailSignIn, useAuth, useUser } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
+import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
+  const auth = useAuth();
+  const { toast } = useToast();
+  const { user, isUserLoading } = useUser();
+  const [email, setEmail] = useState('conductor@example.com');
+  const [password, setPassword] = useState('password');
+
+  useEffect(() => {
+    if (!isUserLoading && user) {
+      router.push('/dashboard');
+    }
+  }, [user, isUserLoading, router]);
+
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, you'd handle authentication here.
-    // For this prototype, we'll just navigate to the dashboard.
-    router.push('/dashboard');
+    initiateEmailSignIn(auth, email, password);
   };
+
+  if (isUserLoading || user) {
+     return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="mt-4 text-muted-foreground">Cargando...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -46,12 +69,13 @@ export default function LoginPage() {
                 type="email"
                 placeholder="conductor@example.com"
                 required
-                defaultValue="conductor@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Contraseña</Label>
-              <Input id="password" type="password" required defaultValue="password" />
+              <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col">
