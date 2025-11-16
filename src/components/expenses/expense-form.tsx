@@ -12,28 +12,51 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { VoiceEntryExpenseDetailsOutput } from '@/ai/flows/voice-entry-expense-details';
 import { VoiceEntryModal } from '../voice-entry-modal';
+import type { Expense } from '@/lib/types';
+import { format } from 'date-fns';
 
-export function ExpenseForm() {
+export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense | null, onSave: (expense: Omit<Expense, 'id'> | Expense) => void, onCancel: () => void }) {
   const { toast } = useToast();
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
   
-  // Need to manage select value for programmatic update
-  const [category, setCategory] = useState<string | undefined>();
+  const [category, setCategory] = useState<string | undefined>(expense?.category);
+  const [date, setDate] = useState(expense?.date ? format(new Date(`${expense.date}T00:00:00`), 'yyyy-MM-dd') : new Date().toISOString().split('T')[0]);
+
+  useEffect(() => {
+    if (expense) {
+      setCategory(expense.category);
+      setDate(format(new Date(`${expense.date}T00:00:00`), 'yyyy-MM-dd'));
+    } else {
+      setCategory(undefined);
+      setDate(new Date().toISOString().split('T')[0]);
+    }
+  }, [expense]);
+
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const data = Object.fromEntries(formData.entries());
-    console.log('Expense logged:', data);
+    
+    const newExpense = {
+        ...expense,
+        id: expense?.id || new Date().toISOString(),
+        date: data.date as string,
+        category: data.category as 'Fuel' | 'Maintenance' | 'Tolls' | 'Other',
+        amount: Number(data.amount),
+        notes: data.notes as string,
+    }
+
+    onSave(newExpense);
 
     toast({
-      title: 'Gasto Registrado',
-      description: 'Su gasto ha sido guardado exitosamente.',
+      title: expense ? 'Gasto Actualizado' : 'Gasto Registrado',
+      description: 'El gasto ha sido guardado exitosamente.',
     });
-    // Close dialog
+    onCancel(); // Close dialog
   };
   
   const handleVoiceData = (data: VoiceEntryExpenseDetailsOutput) => {
@@ -41,7 +64,6 @@ export function ExpenseForm() {
     if (form) {
       (form.elements.namedItem('amount') as HTMLInputElement).value = data.amount.toString();
       (form.elements.namedItem('notes') as HTMLTextAreaElement).value = data.notes || '';
-      // Capitalize category for matching SelectItem value
       const formattedCategory = data.category.charAt(0).toUpperCase() + data.category.slice(1);
       setCategory(formattedCategory);
     }
@@ -53,12 +75,12 @@ export function ExpenseForm() {
       <form id="expense-form" onSubmit={handleSubmit} className="grid gap-4 py-4">
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="amount">Monto (BOB)</Label>
-            <Input id="amount" name="amount" type="number" step="0.01" placeholder="150.00" />
+            <Label htmlFor="date">Fecha</Label>
+            <Input id="date" name="date" type="date" value={date} onChange={e => setDate(e.target.value)} />
           </div>
-          <div className="space-y-2">
+           <div className="space-y-2">
             <Label htmlFor="category">Categoría</Label>
-            <Select name="category" value={category} onValueChange={setCategory}>
+            <Select name="category" value={category} onValueChange={setCategory} defaultValue={expense?.category}>
               <SelectTrigger id="category">
                 <SelectValue placeholder="Seleccione una categoría" />
               </SelectTrigger>
@@ -72,11 +94,16 @@ export function ExpenseForm() {
           </div>
         </div>
         <div className="space-y-2">
+           <Label htmlFor="amount">Monto (BOB)</Label>
+           <Input id="amount" name="amount" type="number" step="0.01" placeholder="150.00" defaultValue={expense?.amount} />
+        </div>
+        <div className="space-y-2">
           <Label htmlFor="notes">Notas</Label>
-          <Textarea id="notes" name="notes" placeholder="Notas opcionales sobre el gasto" />
+          <Textarea id="notes" name="notes" placeholder="Notas opcionales sobre el gasto" defaultValue={expense?.notes} />
         </div>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pt-4">
-          <Button type="button" variant="outline" onClick={() => setIsVoiceModalOpen(true)}>
+           <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>
+           <Button type="button" variant="outline" onClick={() => setIsVoiceModalOpen(true)}>
             Usar Entrada de Voz
           </Button>
           <Button type="submit">Guardar Gasto</Button>

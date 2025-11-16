@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import {
   Select,
   SelectContent,
@@ -21,12 +21,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
+import type { Expense } from "@/lib/types";
+import { allExpenses } from "@/lib/data";
 
 export default function ExpensesPage() {
   const [selectedMonth, setSelectedMonth] = useState<string>(
     new Date().toLocaleString('es-CO', { month: 'long' })
   );
+  const [isNewExpenseDialogOpen, setIsNewExpenseDialogOpen] = useState(false);
+  const [expensesData, setExpensesData] = useState<Expense[]>(allExpenses);
+
+  const forceUpdate = useCallback(() => {
+    setExpensesData([...allExpenses]);
+  }, []);
+
+  const handleSaveExpense = (expense: Expense) => {
+    const index = allExpenses.findIndex(e => e.id === expense.id);
+    if (index > -1) {
+      allExpenses[index] = expense;
+    } else {
+      allExpenses.unshift(expense);
+    }
+    forceUpdate();
+  };
 
   const months = [
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -56,7 +73,7 @@ export default function ExpensesPage() {
               <FileDown className="mr-2 h-4 w-4" />
               Exportar
             </Button>
-            <Dialog>
+            <Dialog open={isNewExpenseDialogOpen} onOpenChange={setIsNewExpenseDialogOpen}>
               <DialogTrigger asChild>
                 <Button className="bg-accent hover:bg-accent/90">
                   <PlusCircle className="mr-2 h-4 w-4" />
@@ -70,13 +87,13 @@ export default function ExpensesPage() {
                     Complete los detalles del gasto. Haga clic en guardar cuando haya terminado.
                   </DialogDescription>
                 </DialogHeader>
-                <ExpenseForm />
+                <ExpenseForm onSave={handleSaveExpense} onCancel={() => setIsNewExpenseDialogOpen(false)} />
               </DialogContent>
             </Dialog>
           </div>
         }
       />
-      <ExpensesTable selectedMonth={selectedMonth} />
+      <ExpensesTable selectedMonth={selectedMonth} onExpensesUpdate={forceUpdate} expensesData={expensesData} />
     </>
   );
 }
