@@ -30,8 +30,8 @@ export function ExpenseForm() {
     console.log('Expense logged:', data);
 
     toast({
-      title: 'Expense Logged',
-      description: 'Your expense has been successfully saved.',
+      title: 'Gasto Registrado',
+      description: 'Su gasto ha sido guardado exitosamente.',
     });
     // Close dialog
   };
@@ -53,33 +53,33 @@ export function ExpenseForm() {
       <form id="expense-form" onSubmit={handleSubmit} className="grid gap-4 py-4">
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="amount">Amount ($)</Label>
+            <Label htmlFor="amount">Monto ($)</Label>
             <Input id="amount" name="amount" type="number" step="0.01" placeholder="150.00" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="category">Category</Label>
+            <Label htmlFor="category">Categoría</Label>
             <Select name="category" value={category} onValueChange={setCategory}>
               <SelectTrigger id="category">
-                <SelectValue placeholder="Select a category" />
+                <SelectValue placeholder="Seleccione una categoría" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Fuel">Fuel</SelectItem>
-                <SelectItem value="Maintenance">Maintenance</SelectItem>
-                <SelectItem value="Tolls">Tolls</SelectItem>
-                <SelectItem value="Other">Other</SelectItem>
+                <SelectItem value="Fuel">Combustible</SelectItem>
+                <SelectItem value="Maintenance">Mantenimiento</SelectItem>
+                <SelectItem value="Tolls">Peajes</SelectItem>
+                <SelectItem value="Other">Otro</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="notes">Notes</Label>
-          <Textarea id="notes" name="notes" placeholder="Optional notes about the expense" />
+          <Label htmlFor="notes">Notas</Label>
+          <Textarea id="notes" name="notes" placeholder="Notas opcionales sobre el gasto" />
         </div>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pt-4">
           <Button type="button" variant="outline" onClick={() => setIsVoiceModalOpen(true)}>
-            Use Voice Entry
+            Usar Entrada de Voz
           </Button>
-          <Button type="submit">Save Expense</Button>
+          <Button type="submit">Guardar Gasto</Button>
         </div>
       </form>
        <VoiceEntryModal

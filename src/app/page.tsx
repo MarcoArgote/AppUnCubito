@@ -14,7 +14,7 @@ export default function Home() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background">
       <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      <p className="mt-4 text-muted-foreground">Loading...</p>
+      <p className="mt-4 text-muted-foreground">Cargando...</p>
     </div>
   );
 }

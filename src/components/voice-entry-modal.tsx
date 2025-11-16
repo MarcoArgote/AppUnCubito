@@ -38,6 +38,8 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
   const audioChunksRef = useRef<Blob[]>([]);
   const { toast } = useToast();
 
+  const entryTypeSpanish = entryType === 'trip' ? 'viaje' : 'gasto';
+
   useEffect(() => {
     // Clean up on unmount
     return () => {
@@ -62,11 +64,12 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
         mediaRecorderRef.current.start();
       } else { // expense
         if (!SpeechRecognition) {
-          toast({ title: 'Unsupported Browser', description: 'Voice recognition is not supported in this browser.', variant: 'destructive' });
+          toast({ title: 'Navegador no compatible', description: 'El reconocimiento de voz no es compatible con este navegador.', variant: 'destructive' });
           setStatus('error');
           return;
         }
         speechRecognitionRef.current = new SpeechRecognition();
+        speechRecognitionRef.current.lang = 'es-ES';
         speechRecognitionRef.current.continuous = true;
         speechRecognitionRef.current.interimResults = true;
         
@@ -86,7 +89,7 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
       }
     } catch (err) {
       console.error('Error accessing microphone:', err);
-      toast({ title: 'Microphone Error', description: 'Could not access the microphone.', variant: 'destructive' });
+      toast({ title: 'Error de Micrófono', description: 'No se pudo acceder al micrófono.', variant: 'destructive' });
       setStatus('error');
     }
   };
@@ -123,7 +126,7 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
   const processText = async (text: string) => {
     if (!text) {
         setStatus('error');
-        toast({ title: 'No speech detected', description: 'Please try recording again.', variant: 'destructive'});
+        toast({ title: 'No se detectó voz', description: 'Por favor, intente grabar de nuevo.', variant: 'destructive'});
         return;
     }
     try {
@@ -158,7 +161,7 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
               <div className="absolute inset-0 animate-ping rounded-full bg-accent opacity-75"></div>
               <Mic className="relative h-20 w-20 text-accent" />
             </div>
-            <p className="text-muted-foreground">Recording... Say your {entryType} details.</p>
+            <p className="text-muted-foreground">Grabando... Diga los detalles de su {entryTypeSpanish}.</p>
             {entryType === 'expense' && <p className="text-sm text-center p-2 bg-muted rounded-md">{transcript}</p>}
           </div>
         );
@@ -166,21 +169,21 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
         return (
           <div className="flex flex-col items-center gap-4">
             <Loader2 className="h-20 w-20 animate-spin text-primary" />
-            <p className="text-muted-foreground">Processing your voice note...</p>
+            <p className="text-muted-foreground">Procesando su nota de voz...</p>
           </div>
         );
       case 'success':
         return (
           <div className="flex flex-col items-center gap-4">
             <CheckCircle className="h-20 w-20 text-green-500" />
-            <p className="text-muted-foreground">Data extracted successfully!</p>
+            <p className="text-muted-foreground">¡Datos extraídos con éxito!</p>
           </div>
         );
       case 'error':
         return (
           <div className="flex flex-col items-center gap-4">
             <AlertTriangle className="h-20 w-20 text-destructive" />
-            <p className="text-muted-foreground">Something went wrong. Please try again.</p>
+            <p className="text-muted-foreground">Algo salió mal. Por favor, inténtelo de nuevo.</p>
           </div>
         );
       case 'idle':
@@ -188,7 +191,7 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
         return (
           <div className="flex flex-col items-center gap-4">
             <Mic className="h-20 w-20 text-muted-foreground" />
-            <p className="text-muted-foreground">Press the button to start recording.</p>
+            <p className="text-muted-foreground">Presione el botón para comenzar a grabar.</p>
           </div>
         );
     }
@@ -198,18 +201,18 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Voice Entry</DialogTitle>
+          <DialogTitle>Entrada de Voz</DialogTitle>
           <DialogDescription>
-            Record your {entryType} details hands-free.
+            Registre los detalles de su {entryTypeSpanish} con manos libres.
           </DialogDescription>
         </DialogHeader>
         <div className="flex min-h-[200px] items-center justify-center py-8">
             {renderContent()}
         </div>
         <DialogFooter>
-          {status === 'idle' && <Button onClick={startRecording} className="w-full bg-accent hover:bg-accent/90">Start Recording</Button>}
-          {status === 'recording' && <Button onClick={stopRecording} className="w-full" variant="destructive"><StopCircle className="mr-2"/>Stop Recording</Button>}
-          {status === 'error' && <Button onClick={resetState} className="w-full" variant="outline">Try Again</Button>}
+          {status === 'idle' && <Button onClick={startRecording} className="w-full bg-accent hover:bg-accent/90">Iniciar Grabación</Button>}
+          {status === 'recording' && <Button onClick={stopRecording} className="w-full" variant="destructive"><StopCircle className="mr-2"/>Detener Grabación</Button>}
+          {status === 'error' && <Button onClick={resetState} className="w-full" variant="outline">Intentar de Nuevo</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

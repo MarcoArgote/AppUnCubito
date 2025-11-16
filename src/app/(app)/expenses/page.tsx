@@ -16,26 +16,26 @@ export default function ExpensesPage() {
   return (
     <>
       <PageHeader 
-        title="Expenses"
-        description="Track your spending to understand your profitability."
+        title="Gastos"
+        description="Realice un seguimiento de sus gastos para comprender su rentabilidad."
         actions={
           <div className="flex gap-2">
             <Button variant="outline">
               <FileDown className="mr-2 h-4 w-4" />
-              Export
+              Exportar
             </Button>
             <Dialog>
               <DialogTrigger asChild>
                 <Button className="bg-accent hover:bg-accent/90">
                   <PlusCircle className="mr-2 h-4 w-4" />
-                  Log Expense
+                  Registrar Gasto
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
-                  <DialogTitle>Log a New Expense</DialogTitle>
+                  <DialogTitle>Registrar un Nuevo Gasto</DialogTitle>
                   <DialogDescription>
-                    Fill in the details of the expense. Click save when you're done.
+                    Complete los detalles del gasto. Haga clic en guardar cuando haya terminado.
                   </DialogDescription>
                 </DialogHeader>
                 <ExpenseForm />

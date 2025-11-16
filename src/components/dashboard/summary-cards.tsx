@@ -4,27 +4,27 @@ import { DollarSign, Truck, Wallet } from "lucide-react";
 export function SummaryCards() {
   const summaries = [
     {
-      title: "Total Income",
+      title: "Ingresos Totales",
       amount: "$45,231.89",
-      change: "+20.1% from last month",
+      change: "+20.1% desde el mes pasado",
       icon: DollarSign,
     },
     {
-      title: "Total Expenses",
+      title: "Gastos Totales",
       amount: "$12,789.45",
-      change: "+15.2% from last month",
+      change: "+15.2% desde el mes pasado",
       icon: Wallet,
     },
     {
-      title: "Total Trips",
+      title: "Viajes Totales",
       amount: "235",
-      change: "+32 trips from last month",
+      change: "+32 viajes desde el mes pasado",
       icon: Truck,
     },
     {
-      title: "Net Balance",
+      title: "Saldo Neto",
       amount: "$32,442.44",
-      change: "+22.5% from last month",
+      change: "+22.5% desde el mes pasado",
       icon: DollarSign,
       isAccent: true,
     },

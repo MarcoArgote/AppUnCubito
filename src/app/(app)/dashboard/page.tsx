@@ -6,7 +6,7 @@ import { RecentTransactions } from "@/components/dashboard/recent-transactions";
 export default function DashboardPage() {
   return (
     <>
-      <PageHeader title="Dashboard" />
+      <PageHeader title="Panel" />
       <div className="space-y-6">
         <SummaryCards />
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">

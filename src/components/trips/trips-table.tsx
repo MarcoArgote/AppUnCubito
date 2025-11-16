@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/componentsui/card';
 import { MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,20 +31,20 @@ export function TripsTable() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Trip History</CardTitle>
-        <CardDescription>A complete record of your trips.</CardDescription>
+        <CardTitle>Historial de Viajes</CardTitle>
+        <CardDescription>Un registro completo de sus viajes.</CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Client</TableHead>
+              <TableHead>Fecha</TableHead>
+              <TableHead>Cliente</TableHead>
               <TableHead className="hidden md:table-cell">Material</TableHead>
-              <TableHead className="hidden md:table-cell text-right">Cubes (m³)</TableHead>
-              <TableHead className="text-right">Price</TableHead>
+              <TableHead className="hidden md:table-cell text-right">Metros Cúbicos (m³)</TableHead>
+              <TableHead className="text-right">Precio</TableHead>
               <TableHead>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">Acciones</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -57,19 +57,19 @@ export function TripsTable() {
                     <Badge variant="secondary">{trip.material}</Badge>
                 </TableCell>
                 <TableCell className="hidden md:table-cell text-right">{trip.cubes}</TableCell>
-                <TableCell className="text-right">{trip.price.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</TableCell>
+                <TableCell className="text-right">{trip.price.toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}</TableCell>
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button aria-haspopup="true" size="icon" variant="ghost">
                         <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">Toggle menu</span>
+                        <span className="sr-only">Alternar menú</span>
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuItem>Edit</DropdownMenuItem>
-                      <DropdownMenuItem>Delete</DropdownMenuItem>
+                      <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                      <DropdownMenuItem>Editar</DropdownMenuItem>
+                      <DropdownMenuItem>Eliminar</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>

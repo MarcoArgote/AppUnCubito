@@ -12,17 +12,17 @@ export function MainNav({ className, ...props }: React.HTMLAttributes<HTMLElemen
   const routes = [
     {
       href: '/dashboard',
-      label: 'Dashboard',
+      label: 'Panel',
       icon: LayoutDashboard,
     },
     {
       href: '/trips',
-      label: 'Trips',
+      label: 'Viajes',
       icon: Truck,
     },
     {
       href: '/expenses',
-      label: 'Expenses',
+      label: 'Gastos',
       icon: Wallet,
     },
   ];

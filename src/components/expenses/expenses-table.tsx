@@ -21,29 +21,36 @@ import type { Expense } from '@/lib/types';
 
 const expenses: Expense[] = [
     { id: '1', category: "Fuel", amount: 150, date: "2023-10-26" },
-    { id: '2', category: "Maintenance", amount: 300, date: "2023-10-25", notes: "Oil change" },
+    { id: '2', category: "Maintenance", amount: 300, date: "2023-10-25", notes: "Cambio de aceite" },
     { id: '3', category: "Tolls", amount: 25, date: "2023-10-24" },
     { id: '4', category: "Fuel", amount: 145, date: "2023-10-23" },
-    { id: '5', category: "Other", amount: 75, date: "2023-10-22", notes: "Parking fee" },
+    { id: '5', category: "Other", amount: 75, date: "2023-10-22", notes: "Tarifa de parqueo" },
 ];
+
+const categoryTranslations: {[key: string]: string} = {
+  "Fuel": "Combustible",
+  "Maintenance": "Mantenimiento",
+  "Tolls": "Peajes",
+  "Other": "Otro"
+}
 
 export function ExpensesTable() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Expense History</CardTitle>
-        <CardDescription>A complete record of your expenses.</CardDescription>
+        <CardTitle>Historial de Gastos</CardTitle>
+        <CardDescription>Un registro completo de sus gastos.</CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead className="hidden md:table-cell">Notes</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead>Fecha</TableHead>
+              <TableHead>Categoría</TableHead>
+              <TableHead className="hidden md:table-cell">Notas</TableHead>
+              <TableHead className="text-right">Monto</TableHead>
               <TableHead>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">Acciones</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -52,22 +59,22 @@ export function ExpensesTable() {
               <TableRow key={expense.id}>
                 <TableCell>{new Date(expense.date).toLocaleDateString()}</TableCell>
                 <TableCell>
-                  <Badge variant="outline">{expense.category}</Badge>
+                  <Badge variant="outline">{categoryTranslations[expense.category] || expense.category}</Badge>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">{expense.notes || 'N/A'}</TableCell>
-                <TableCell className="text-right">{expense.amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</TableCell>
+                <TableCell className="text-right">{expense.amount.toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}</TableCell>
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button aria-haspopup="true" size="icon" variant="ghost">
                         <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">Toggle menu</span>
+                        <span className="sr-only">Alternar menú</span>
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuItem>Edit</DropdownMenuItem>
-                      <DropdownMenuItem>Delete</DropdownMenuItem>
+                      <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                      <DropdownMenuItem>Editar</DropdownMenuItem>
+                      <DropdownMenuItem>Eliminar</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>

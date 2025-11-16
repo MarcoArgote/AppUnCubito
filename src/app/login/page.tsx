@@ -34,33 +34,33 @@ export default function LoginPage() {
             </div>
             <CardTitle className="text-2xl font-headline">VolquetaDiario</CardTitle>
             <CardDescription>
-              Log in to your account to manage your trips and expenses.
+              Inicia sesión en tu cuenta para gestionar tus viajes y gastos.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Correo Electrónico</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="driver@example.com"
+                placeholder="conductor@example.com"
                 required
-                defaultValue="driver@example.com"
+                defaultValue="conductor@example.com"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">Contraseña</Label>
               <Input id="password" type="password" required defaultValue="password" />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col">
             <Button type="submit" className="w-full bg-accent hover:bg-accent/90">
-              Log In
+              Iniciar Sesión
             </Button>
             <p className="mt-4 text-center text-sm text-muted-foreground">
-              Don&apos;t have an account?{' '}
+              ¿No tienes una cuenta?{' '}
               <a href="#" className="text-primary underline">
-                Sign up
+                Regístrate
               </a>
             </p>
           </CardFooter>

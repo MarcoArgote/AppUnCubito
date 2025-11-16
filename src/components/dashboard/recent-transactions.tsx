@@ -24,26 +24,26 @@ const recentTrips: Omit<Trip, 'id'>[] = [
 ];
 
 const recentExpenses: Omit<Expense, 'id'>[] = [
-    { category: "Fuel", amount: 150, date: "2023-10-26" },
-    { category: "Maintenance", amount: 300, date: "2023-10-25", notes: "Oil change" },
-    { category: "Tolls", amount: 25, date: "2023-10-24" },
+    { category: "Combustible", amount: 150, date: "2023-10-26" },
+    { category: "Mantenimiento", amount: 300, date: "2023-10-25", notes: "Cambio de aceite" },
+    { category: "Peajes", amount: 25, date: "2023-10-24" },
 ];
 
 export function RecentTransactions() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Recent Activity</CardTitle>
-        <CardDescription>A quick look at your latest trips and expenses.</CardDescription>
+        <CardTitle>Actividad Reciente</CardTitle>
+        <CardDescription>Un vistazo rápido a sus últimos viajes y gastos.</CardDescription>
       </CardHeader>
       <CardContent>
         <ScrollArea className="h-[350px]">
-          <h3 className="mb-4 text-sm font-semibold text-primary">Recent Trips</h3>
+          <h3 className="mb-4 text-sm font-semibold text-primary">Viajes Recientes</h3>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Client</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead>Cliente</TableHead>
+                <TableHead className="text-right">Monto</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -54,19 +54,19 @@ export function RecentTransactions() {
                     <div className="text-sm text-muted-foreground">{trip.material}</div>
                   </TableCell>
                   <TableCell className="text-right">
-                    {trip.price.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
+                    {trip.price.toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
 
-          <h3 className="my-4 pt-4 border-t text-sm font-semibold text-accent">Recent Expenses</h3>
+          <h3 className="my-4 pt-4 border-t text-sm font-semibold text-accent">Gastos Recientes</h3>
            <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead>Categoría</TableHead>
+                <TableHead className="text-right">Monto</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -77,7 +77,7 @@ export function RecentTransactions() {
                      {expense.notes && <div className="text-sm text-muted-foreground">{expense.notes}</div>}
                   </TableCell>
                   <TableCell className="text-right">
-                    - {expense.amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
+                    - {expense.amount.toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}
                   </TableCell>
                 </TableRow>
               ))}
