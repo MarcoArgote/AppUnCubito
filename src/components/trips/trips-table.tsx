@@ -21,10 +21,12 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { useMemo } from 'react';
 import { allTrips } from '@/lib/data';
+import { format } from 'date-fns';
 
 const getMonthName = (dateStr: string) => {
-  const date = new Date(dateStr);
-  return date.toLocaleString('es-CO', { month: 'long' });
+  // Add timezone to prevent hydration errors
+  const date = new Date(`${dateStr}T00:00:00`);
+  return date.toLocaleString('es-CO', { month: 'long', timeZone: 'UTC' });
 }
 
 export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
@@ -55,7 +57,7 @@ export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
           <TableBody>
             {trips.length > 0 ? trips.map((trip) => (
               <TableRow key={trip.id}>
-                <TableCell>{new Date(trip.date).toLocaleDateString()}</TableCell>
+                <TableCell>{format(new Date(`${trip.date}T00:00:00`), 'dd/MM/yyyy')}</TableCell>
                 <TableCell className="font-medium">{trip.clientName}</TableCell>
                 <TableCell className="hidden md:table-cell">
                     <Badge variant="secondary">{trip.material}</Badge>

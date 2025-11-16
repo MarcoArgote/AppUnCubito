@@ -21,6 +21,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { useMemo } from 'react';
 import { allExpenses } from '@/lib/data';
+import { format } from 'date-fns';
 
 const categoryTranslations: {[key: string]: string} = {
   "Fuel": "Combustible",
@@ -30,8 +31,9 @@ const categoryTranslations: {[key: string]: string} = {
 }
 
 const getMonthName = (dateStr: string) => {
-  const date = new Date(dateStr);
-  return date.toLocaleString('es-CO', { month: 'long' });
+  // Add timezone to prevent hydration errors
+  const date = new Date(`${dateStr}T00:00:00`);
+  return date.toLocaleString('es-CO', { month: 'long', timeZone: 'UTC' });
 }
 
 
@@ -62,7 +64,7 @@ export function ExpensesTable({ selectedMonth }: { selectedMonth: string }) {
           <TableBody>
             {expenses.length > 0 ? expenses.map((expense) => (
               <TableRow key={expense.id}>
-                <TableCell>{new Date(expense.date).toLocaleDateString()}</TableCell>
+                <TableCell>{format(new Date(`${expense.date}T00:00:00`), 'dd/MM/yyyy')}</TableCell>
                 <TableCell>
                   <Badge variant="outline">{categoryTranslations[expense.category] || expense.category}</Badge>
                 </TableCell>
