@@ -56,8 +56,7 @@ export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense |
     const formData = new FormData(e.currentTarget);
     const data = Object.fromEntries(formData.entries());
     
-    const newExpense = {
-        ...expense,
+    const newExpense: Expense = {
         id: expense?.id || new Date().getTime().toString(),
         date: data.date as string,
         category: data.category as 'Fuel' | 'Maintenance' | 'Tolls' | 'Other',

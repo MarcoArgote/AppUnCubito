@@ -45,25 +45,24 @@ export default function RegisterPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      if (user) {
-        // Also update the user's display name in Firebase Auth
-        await updateProfile(user, { displayName: name });
-        
-        const userRef = doc(firestore, 'users', user.uid);
-        // We use setDoc here with merge:true to create or update the user document.
-        // This is a non-blocking call.
-        setDocumentNonBlocking(userRef, {
-          id: user.uid,
-          username: name,
-          email: user.email,
-        }, { merge: true });
+      // Update the user's display name in Firebase Auth
+      await updateProfile(user, { displayName: name });
+      
+      const userRef = doc(firestore, 'users', user.uid);
+      // We use setDoc here with merge:true to create or update the user document.
+      // This is a non-blocking call.
+      setDocumentNonBlocking(userRef, {
+        id: user.uid,
+        username: name,
+        email: user.email,
+      }, { merge: true });
 
-        toast({
-          title: "Usuario registrado con éxito",
-          description: "Ahora puedes iniciar sesión.",
-        });
-        router.push('/login');
-      }
+      toast({
+        title: "Usuario registrado con éxito",
+        description: "Ahora puedes iniciar sesión.",
+      });
+      router.push('/login');
+      
     } catch (error: any) {
         let description = "Ocurrió un error inesperado.";
         if (error.code === 'auth/email-already-in-use') {

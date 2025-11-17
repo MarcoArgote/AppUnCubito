@@ -45,8 +45,7 @@ export function TripForm({ trip, onSave, onCancel }: { trip?: Trip | null, onSav
     const formData = new FormData(e.currentTarget);
     const data = Object.fromEntries(formData.entries());
     
-    const newTrip = {
-      ...trip,
+    const newTrip: Trip = {
       id: trip?.id || new Date().getTime().toString(),
       date: data.date as string,
       clientName: data.clientName as string,
