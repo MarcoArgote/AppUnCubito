@@ -80,7 +80,6 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
                 description = 'Error de red. Verifique su conexión a internet.';
                 break;
         }
-        console.error('Speech recognition error:', event.error);
         setErrorDetails(description);
         setStatus('error');
         toast({ title: 'Error de Reconocimiento', description: description, variant: 'destructive' });
