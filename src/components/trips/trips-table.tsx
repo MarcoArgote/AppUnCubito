@@ -132,7 +132,7 @@ export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
                 </TableRow>
               ) : trips.length > 0 ? trips.map((trip) => (
                 <TableRow key={trip.id}>
-                  <TableCell>{format(new Date(`${trip.date}T00:00:00Z`), 'dd/MM/yyyy', { locale: es })}</TableCell>
+                  <TableCell>{format(new Date(trip.date), 'dd/MM/yyyy', { locale: es })}</TableCell>
                   <TableCell className="font-medium">{trip.clientName}</TableCell>
                   <TableCell className="hidden md:table-cell">
                       <Badge variant="secondary">{trip.material}</Badge>

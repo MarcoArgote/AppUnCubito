@@ -139,7 +139,7 @@ export function ExpensesTable({ selectedMonth }: { selectedMonth: string }) {
                 </TableRow>
               ) : expenses.length > 0 ? expenses.map((expense) => (
                 <TableRow key={expense.id}>
-                  <TableCell>{format(new Date(`${expense.date}T00:00:00Z`), 'dd/MM/yyyy', { locale: es })}</TableCell>
+                  <TableCell>{format(new Date(expense.date), 'dd/MM/yyyy', { locale: es })}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{categoryTranslations[expense.category] || expense.category}</Badge>
                   </TableCell>
