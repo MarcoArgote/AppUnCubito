@@ -14,12 +14,12 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { TruckIcon } from '@/components/icons';
 import Link from 'next/link';
-import { initiateEmailSignUp, useAuth, setDocumentNonBlocking } from '@/firebase';
+import { useAuth, setDocumentNonBlocking } from '@/firebase';
 import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
-import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -33,10 +33,9 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      initiateEmailSignUp(auth, email, password);
-
-      onAuthStateChanged(getAuth(), (user) => {
+    createUserWithEmailAndPassword(auth, email, password)
+      .then((userCredential) => {
+        const user = userCredential.user;
         if (user) {
           const userRef = doc(firestore, 'users', user.uid);
           setDocumentNonBlocking(userRef, {
@@ -51,15 +50,20 @@ export default function RegisterPage() {
           });
           router.push('/login');
         }
+      })
+      .catch((error) => {
+        let description = "Ocurrió un error inesperado.";
+        if (error.code === 'auth/email-already-in-use') {
+          description = 'Este correo electrónico ya está registrado. Por favor, inicia sesión o usa un correo diferente.';
+        } else if (error.code === 'auth/weak-password') {
+          description = 'La contraseña es demasiado débil. Debe tener al menos 6 caracteres.';
+        }
+        toast({
+          title: "Error de registro",
+          description: description,
+          variant: 'destructive'
+        });
       });
-
-    } catch (error: any) {
-       toast({
-        title: "Error de registro",
-        description: error.message,
-        variant: 'destructive'
-      });
-    }
   };
 
   return (

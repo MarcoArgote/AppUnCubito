@@ -24,7 +24,7 @@ import {
 import type { Expense } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import papaparse from "papaparse";
-import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 
 
