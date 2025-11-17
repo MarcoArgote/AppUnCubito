@@ -2,7 +2,7 @@
 
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, FileDown } from "lucide-react";
+import { PlusCircle, FileDown, Share2 } from "lucide-react";
 import { ExpensesTable } from "@/components/expenses/expenses-table";
 import { ExpenseForm } from "@/components/expenses/expense-form";
 import {
@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Select,
   SelectContent,
@@ -38,9 +38,16 @@ export default function ExpensesPage() {
     new Date().toLocaleString('es-CO', { month: 'long' })
   );
   const [isNewExpenseDialogOpen, setIsNewExpenseDialogOpen] = useState(false);
+  const [isShareApiSupported, setIsShareApiSupported] = useState(false);
   const { toast } = useToast();
   const { user } = useUser();
   const firestore = useFirestore();
+
+  useEffect(() => {
+    if (navigator.share && navigator.canShare) {
+      setIsShareApiSupported(true);
+    }
+  }, []);
 
   const expensesCollection = useMemoFirebase(() => {
     if (!user) return null;
@@ -58,7 +65,7 @@ export default function ExpensesPage() {
     setIsNewExpenseDialogOpen(false);
   };
   
-  const handleExport = () => {
+  const generateCsvBlob = () => {
     const monthExpenses = (expensesData || []).filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
     
     if (monthExpenses.length === 0) {
@@ -67,10 +74,10 @@ export default function ExpensesPage() {
         description: `No hay gastos registrados en ${selectedMonth}.`,
         variant: "destructive"
       });
-      return;
+      return null;
     }
 
-    const dataToExport = monthExpenses.map(e => ({
+    const dataToExport = monthExpenses.map(({ id, userId, ...e}) => ({
       Fecha: e.date,
       Categoria: e.category,
       Monto: e.amount,
@@ -78,7 +85,13 @@ export default function ExpensesPage() {
     }));
 
     const csv = papaparse.unparse(dataToExport);
-    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    return new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+  };
+  
+  const handleExport = () => {
+    const blob = generateCsvBlob();
+    if(!blob) return;
+
     const link = document.createElement("a");
     if (link.download !== undefined) {
       const url = URL.createObjectURL(blob);
@@ -88,6 +101,37 @@ export default function ExpensesPage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+    }
+  };
+
+  const handleShare = async () => {
+    const blob = generateCsvBlob();
+    if(!blob) return;
+
+    const fileName = `gastos_${selectedMonth}.csv`;
+    const file = new File([blob], fileName, { type: 'text/csv' });
+    
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: `Gastos de ${selectedMonth}`,
+          text: `Aquí están los gastos para ${selectedMonth}.`,
+        });
+      } catch (error) {
+        console.error('Error al compartir:', error);
+        toast({
+          title: "Error al compartir",
+          description: "No se pudo compartir el archivo.",
+          variant: "destructive"
+        });
+      }
+    } else {
+       toast({
+        title: "No se puede compartir",
+        description: "Tu navegador no soporta compartir este tipo de archivo.",
+        variant: "destructive"
+      });
     }
   };
 
@@ -120,6 +164,12 @@ export default function ExpensesPage() {
               <FileDown className="mr-2 h-4 w-4" />
               Exportar
             </Button>
+            {isShareApiSupported && (
+              <Button variant="outline" onClick={handleShare}>
+                <Share2 className="mr-2 h-4 w-4" />
+                Compartir
+              </Button>
+            )}
             <Dialog open={isNewExpenseDialogOpen} onOpenChange={setIsNewExpenseDialogOpen}>
               <DialogTrigger asChild>
                 <Button className="bg-accent hover:bg-accent/90">

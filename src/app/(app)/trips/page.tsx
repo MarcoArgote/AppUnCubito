@@ -2,7 +2,7 @@
 
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, FileDown } from "lucide-react";
+import { PlusCircle, FileDown, Share2 } from "lucide-react";
 import { TripsTable } from "@/components/trips/trips-table";
 import { TripForm } from "@/components/trips/trip-form";
 import {
@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Select,
   SelectContent,
@@ -37,9 +37,16 @@ export default function TripsPage() {
     new Date().toLocaleString('es-CO', { month: 'long' })
   );
   const [isNewTripDialogOpen, setIsNewTripDialogOpen] = useState(false);
+  const [isShareApiSupported, setIsShareApiSupported] = useState(false);
   const { toast } = useToast();
   const { user } = useUser();
   const firestore = useFirestore();
+
+  useEffect(() => {
+    if (navigator.share && navigator.canShare) {
+      setIsShareApiSupported(true);
+    }
+  }, []);
 
   const tripsCollection = useMemoFirebase(() => {
     if (!user) return null;
@@ -56,7 +63,7 @@ export default function TripsPage() {
     setIsNewTripDialogOpen(false);
   };
   
-  const handleExport = () => {
+  const generateCsvBlob = () => {
     const monthTrips = (tripsData || []).filter(trip => getMonthName(trip.date) === selectedMonth.toLowerCase());
     
     if (monthTrips.length === 0) {
@@ -65,10 +72,10 @@ export default function TripsPage() {
         description: `No hay viajes registrados en ${selectedMonth}.`,
         variant: "destructive"
       });
-      return;
+      return null;
     }
 
-    const dataToExport = monthTrips.map(t => ({
+    const dataToExport = monthTrips.map(({ id, userId, ...t }) => ({
       Fecha: t.date,
       Cliente: t.clientName,
       Direccion: t.address,
@@ -78,7 +85,13 @@ export default function TripsPage() {
     }));
 
     const csv = papaparse.unparse(dataToExport);
-    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    return new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+  };
+
+  const handleExport = () => {
+    const blob = generateCsvBlob();
+    if (!blob) return;
+
     const link = document.createElement("a");
     if (link.download !== undefined) {
       const url = URL.createObjectURL(blob);
@@ -88,6 +101,37 @@ export default function TripsPage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+    }
+  };
+
+  const handleShare = async () => {
+    const blob = generateCsvBlob();
+    if (!blob) return;
+
+    const fileName = `viajes_${selectedMonth}.csv`;
+    const file = new File([blob], fileName, { type: 'text/csv' });
+    
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: `Viajes de ${selectedMonth}`,
+          text: `Aquí están los viajes para ${selectedMonth}.`,
+        });
+      } catch (error) {
+        console.error('Error al compartir:', error);
+        toast({
+          title: "Error al compartir",
+          description: "No se pudo compartir el archivo.",
+          variant: "destructive"
+        });
+      }
+    } else {
+       toast({
+        title: "No se puede compartir",
+        description: "Tu navegador no soporta compartir este tipo de archivo.",
+        variant: "destructive"
+      });
     }
   };
 
@@ -119,6 +163,12 @@ export default function TripsPage() {
               <FileDown className="mr-2 h-4 w-4" />
               Exportar
             </Button>
+            {isShareApiSupported && (
+                <Button variant="outline" onClick={handleShare}>
+                  <Share2 className="mr-2 h-4 w-4" />
+                  Compartir
+                </Button>
+            )}
             <Dialog open={isNewTripDialogOpen} onOpenChange={setIsNewTripDialogOpen}>
               <DialogTrigger asChild>
                 <Button className="bg-accent hover:bg-accent/90">
