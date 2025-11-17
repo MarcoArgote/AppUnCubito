@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
+  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useUser } from "@/firebase";
@@ -65,6 +66,7 @@ export default function AppLayout({
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="flex flex-col p-0">
+               <SheetTitle className="sr-only">Menú de Navegación</SheetTitle>
               <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
                 <a href="/dashboard" className="flex items-center gap-2 font-semibold">
                   <TruckIcon className="h-6 w-6 text-primary" />
