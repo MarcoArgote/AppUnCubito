@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
-  title: 'VolquetaDiario',
-  description: 'Registros diarios para conductores de volquetas.',
+  title: 'uncubito',
+  description: 'Tu app para registrar viajes y gastos.',
 };
 
 export default function RootLayout({

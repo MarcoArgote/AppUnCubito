@@ -58,7 +58,7 @@ export default function LoginPage() {
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
               <TruckIcon className="h-8 w-8 text-primary" />
             </div>
-            <CardTitle className="text-2xl font-headline">VolquetaDiario</CardTitle>
+            <CardTitle className="text-2xl font-headline">uncubito</CardTitle>
             <CardDescription>
               Inicia sesión en tu cuenta para gestionar tus viajes y gastos.
             </CardDescription>
