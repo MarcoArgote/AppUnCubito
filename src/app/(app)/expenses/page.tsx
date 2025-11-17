@@ -2,7 +2,7 @@
 
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, FileDown, Share2 } from "lucide-react";
+import { PlusCircle, FileDown, Share2, MoreVertical } from "lucide-react";
 import { ExpensesTable } from "@/components/expenses/expenses-table";
 import { ExpenseForm } from "@/components/expenses/expense-form";
 import {
@@ -13,6 +13,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useState, useEffect } from "react";
 import {
   Select,
@@ -77,7 +83,7 @@ export default function ExpensesPage() {
       return null;
     }
 
-    const dataToExport = monthExpenses.map(({ id, userId, ...e}) => ({
+    const dataToExport = monthExpenses.map(({ userId, ...e}) => ({
       Fecha: e.date,
       Categoria: e.category,
       Monto: e.amount,
@@ -147,9 +153,9 @@ export default function ExpensesPage() {
         title="Gastos"
         description="Realice un seguimiento de sus gastos para comprender su rentabilidad."
         actions={
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-full sm:w-[180px]">
                 <SelectValue placeholder="Seleccione un mes" />
               </SelectTrigger>
               <SelectContent>
@@ -160,21 +166,12 @@ export default function ExpensesPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={handleExport}>
-              <FileDown className="mr-2 h-4 w-4" />
-              Exportar
-            </Button>
-            {isShareApiSupported && (
-              <Button variant="outline" onClick={handleShare}>
-                <Share2 className="mr-2 h-4 w-4" />
-                Compartir
-              </Button>
-            )}
             <Dialog open={isNewExpenseDialogOpen} onOpenChange={setIsNewExpenseDialogOpen}>
               <DialogTrigger asChild>
                 <Button className="bg-accent hover:bg-accent/90">
                   <PlusCircle className="mr-2 h-4 w-4" />
-                  Registrar Gasto
+                  <span className="hidden sm:inline">Registrar Gasto</span>
+                  <span className="inline sm:hidden">Gasto</span>
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[425px]">
@@ -187,6 +184,26 @@ export default function ExpensesPage() {
                 <ExpenseForm onSave={handleSaveExpense} onCancel={() => setIsNewExpenseDialogOpen(false)} />
               </DialogContent>
             </Dialog>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="shrink-0">
+                  <MoreVertical className="h-5 w-5" />
+                  <span className="sr-only">Más acciones</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleExport}>
+                  <FileDown className="mr-2 h-4 w-4" />
+                  Exportar
+                </DropdownMenuItem>
+                {isShareApiSupported && (
+                  <DropdownMenuItem onClick={handleShare}>
+                    <Share2 className="mr-2 h-4 w-4" />
+                    Compartir
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         }
       />

@@ -2,7 +2,7 @@
 
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, FileDown, Share2 } from "lucide-react";
+import { PlusCircle, FileDown, Share2, MoreVertical } from "lucide-react";
 import { TripsTable } from "@/components/trips/trips-table";
 import { TripForm } from "@/components/trips/trip-form";
 import {
@@ -13,6 +13,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useState, useEffect } from "react";
 import {
   Select,
@@ -75,7 +81,7 @@ export default function TripsPage() {
       return null;
     }
 
-    const dataToExport = monthTrips.map(({ id, userId, ...t }) => ({
+    const dataToExport = monthTrips.map(({ userId, ...t }) => ({
       Fecha: t.date,
       Cliente: t.clientName,
       Direccion: t.address,
@@ -146,9 +152,9 @@ export default function TripsPage() {
         title="Viajes"
         description="Registre y administre todos sus viajes completados."
         actions={
-          <div className="flex gap-2">
-            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-[180px]">
+          <div className="flex items-center gap-2">
+             <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger className="w-full sm:w-[180px]">
                   <SelectValue placeholder="Seleccione un mes" />
                 </SelectTrigger>
                 <SelectContent>
@@ -159,21 +165,12 @@ export default function TripsPage() {
                   ))}
                 </SelectContent>
               </Select>
-            <Button variant="outline" onClick={handleExport}>
-              <FileDown className="mr-2 h-4 w-4" />
-              Exportar
-            </Button>
-            {isShareApiSupported && (
-                <Button variant="outline" onClick={handleShare}>
-                  <Share2 className="mr-2 h-4 w-4" />
-                  Compartir
-                </Button>
-            )}
             <Dialog open={isNewTripDialogOpen} onOpenChange={setIsNewTripDialogOpen}>
               <DialogTrigger asChild>
                 <Button className="bg-accent hover:bg-accent/90">
                   <PlusCircle className="mr-2 h-4 w-4" />
-                  Registrar Viaje
+                  <span className="hidden sm:inline">Registrar Viaje</span>
+                  <span className="inline sm:hidden">Viaje</span>
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[425px]">
@@ -186,6 +183,26 @@ export default function TripsPage() {
                 <TripForm onSave={handleSaveTrip} onCancel={() => setIsNewTripDialogOpen(false)} />
               </DialogContent>
             </Dialog>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                 <Button variant="ghost" size="icon" className="shrink-0">
+                    <MoreVertical className="h-5 w-5" />
+                    <span className="sr-only">Más acciones</span>
+                  </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleExport}>
+                  <FileDown className="mr-2 h-4 w-4" />
+                  Exportar
+                </DropdownMenuItem>
+                {isShareApiSupported && (
+                  <DropdownMenuItem onClick={handleShare}>
+                    <Share2 className="mr-2 h-4 w-4" />
+                    Compartir
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         }
       />
