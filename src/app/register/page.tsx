@@ -14,12 +14,13 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { TruckIcon } from '@/components/icons';
 import Link from 'next/link';
-import { useAuth, setDocumentNonBlocking, initiateEmailSignUp } from '@/firebase';
+import { useAuth, setDocumentNonBlocking } from '@/firebase';
 import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -38,30 +40,30 @@ export default function RegisterPage() {
         return;
     }
     
-    createUserWithEmailAndPassword(auth, email, password)
-      .then(async (userCredential) => {
-        const user = userCredential.user;
-        if (user) {
-          // Also update the user's display name in Firebase Auth
-          await updateProfile(user, { displayName: name });
-          
-          const userRef = doc(firestore, 'users', user.uid);
-          // We use setDoc here with merge:true to create or update the user document.
-          // This is a non-blocking call.
-          setDocumentNonBlocking(userRef, {
-            id: user.uid,
-            username: name,
-            email: user.email,
-          }, { merge: true });
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
 
-          toast({
-            title: "Usuario registrado con éxito",
-            description: "Ahora puedes iniciar sesión.",
-          });
-          router.push('/login');
-        }
-      })
-      .catch((error) => {
+      if (user) {
+        // Also update the user's display name in Firebase Auth
+        await updateProfile(user, { displayName: name });
+        
+        const userRef = doc(firestore, 'users', user.uid);
+        // We use setDoc here with merge:true to create or update the user document.
+        // This is a non-blocking call.
+        setDocumentNonBlocking(userRef, {
+          id: user.uid,
+          username: name,
+          email: user.email,
+        }, { merge: true });
+
+        toast({
+          title: "Usuario registrado con éxito",
+          description: "Ahora puedes iniciar sesión.",
+        });
+        router.push('/login');
+      }
+    } catch (error: any) {
         let description = "Ocurrió un error inesperado.";
         if (error.code === 'auth/email-already-in-use') {
           description = 'Este correo electrónico ya está registrado. Por favor, inicia sesión o usa un correo diferente.';
@@ -73,7 +75,7 @@ export default function RegisterPage() {
           description: description,
           variant: 'destructive'
         });
-      });
+    }
   };
 
   return (
@@ -107,7 +109,16 @@ export default function RegisterPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Contraseña</Label>
-              <Input id="password" type="password" required value={password} onChange={e => setPassword(e.target.value)} />
+              <div className="relative">
+                <Input id="password" type={showPassword ? 'text' : 'password'} required value={password} onChange={e => setPassword(e.target.value)} />
+                <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground"
+                >
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col">
