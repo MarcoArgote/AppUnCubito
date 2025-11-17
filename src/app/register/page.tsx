@@ -14,12 +14,12 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { TruckIcon } from '@/components/icons';
 import Link from 'next/link';
-import { useAuth, setDocumentNonBlocking } from '@/firebase';
+import { useAuth, setDocumentNonBlocking, initiateEmailSignUp } from '@/firebase';
 import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -33,11 +33,21 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (password.length < 6) {
+        toast({ title: 'Error', description: 'La contraseña debe tener al menos 6 caracteres.', variant: 'destructive' });
+        return;
+    }
+    
     createUserWithEmailAndPassword(auth, email, password)
-      .then((userCredential) => {
+      .then(async (userCredential) => {
         const user = userCredential.user;
         if (user) {
+          // Also update the user's display name in Firebase Auth
+          await updateProfile(user, { displayName: name });
+          
           const userRef = doc(firestore, 'users', user.uid);
+          // We use setDoc here with merge:true to create or update the user document.
+          // This is a non-blocking call.
           setDocumentNonBlocking(userRef, {
             id: user.uid,
             username: name,

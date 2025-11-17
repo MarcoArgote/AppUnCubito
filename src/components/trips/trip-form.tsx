@@ -15,15 +15,25 @@ export function TripForm({ trip, onSave, onCancel }: { trip?: Trip | null, onSav
   const { toast } = useToast();
   const { user } = useUser();
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
-  const [date, setDate] = useState(trip?.date ? format(new Date(`${trip.date}T00:00:00`), 'yyyy-MM-dd') : new Date().toISOString().split('T')[0]);
+  
+  const getInitialDate = () => {
+    if (trip?.date) {
+      // Handles both 'yyyy-MM-dd' and ISO with time
+      const datePart = trip.date.split('T')[0];
+      // new Date('2023-11-20') can be off by one day due to timezone.
+      // new Date(year, monthIndex, day) is safer.
+      const [year, month, day] = datePart.split('-').map(Number);
+      return format(new Date(year, month - 1, day), 'yyyy-MM-dd');
+    }
+    return format(new Date(), 'yyyy-MM-dd');
+  };
+
+  const [date, setDate] = useState(getInitialDate());
 
   useEffect(() => {
-    if (trip) {
-      setDate(format(new Date(`${trip.date}T00:00:00`), 'yyyy-MM-dd'));
-    } else {
-      setDate(new Date().toISOString().split('T')[0]);
-    }
+    setDate(getInitialDate());
   }, [trip]);
+
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

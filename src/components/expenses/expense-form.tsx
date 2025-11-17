@@ -23,17 +23,26 @@ export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense |
   const { toast } = useToast();
   const { user } = useUser();
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
-  
   const [category, setCategory] = useState<string | undefined>(expense?.category);
-  const [date, setDate] = useState(expense?.date ? format(new Date(`${expense.date}T00:00:00`), 'yyyy-MM-dd') : new Date().toISOString().split('T')[0]);
+  
+  const getInitialDate = () => {
+    if (expense?.date) {
+      const datePart = expense.date.split('T')[0];
+      const [year, month, day] = datePart.split('-').map(Number);
+      return format(new Date(year, month - 1, day), 'yyyy-MM-dd');
+    }
+    return format(new Date(), 'yyyy-MM-dd');
+  };
+
+  const [date, setDate] = useState(getInitialDate());
 
   useEffect(() => {
     if (expense) {
       setCategory(expense.category);
-      setDate(format(new Date(`${expense.date}T00:00:00`), 'yyyy-MM-dd'));
+      setDate(getInitialDate());
     } else {
       setCategory(undefined);
-      setDate(new Date().toISOString().split('T')[0]);
+      setDate(format(new Date(), 'yyyy-MM-dd'));
     }
   }, [expense]);
 
