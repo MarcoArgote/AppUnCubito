@@ -69,7 +69,6 @@ export default function TripsPage() {
     }
 
     const dataToExport = monthTrips.map(t => ({
-      ID: t.id,
       Fecha: t.date,
       Cliente: t.clientName,
       Direccion: t.address,

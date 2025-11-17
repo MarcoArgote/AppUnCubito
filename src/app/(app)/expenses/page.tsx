@@ -71,7 +71,6 @@ export default function ExpensesPage() {
     }
 
     const dataToExport = monthExpenses.map(e => ({
-      ID: e.id,
       Fecha: e.date,
       Categoria: e.category,
       Monto: e.amount,
