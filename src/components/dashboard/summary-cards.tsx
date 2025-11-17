@@ -3,18 +3,35 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, Truck, Wallet } from "lucide-react";
 import { useMemo } from 'react';
-import { allTrips, allExpenses } from '@/lib/data';
+import type { Trip, Expense } from '@/lib/types';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 const getMonthName = (dateStr: string) => {
-  const date = new Date(dateStr);
-  return date.toLocaleString('es-CO', { month: 'long' });
+  const date = new Date(`${dateStr}T00:00:00Z`);
+  return date.toLocaleString('es-CO', { month: 'long', timeZone: 'UTC' });
 }
 
 export function SummaryCards({ selectedMonth }: { selectedMonth: string }) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const tripsCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `users/${user.uid}/trips`);
+  }, [firestore, user]);
+  const { data: allTrips } = useCollection<Trip>(tripsCollection);
+
+  const expensesCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `users/${user.uid}/expenses`);
+  }, [firestore, user]);
+  const { data: allExpenses } = useCollection<Expense>(expensesCollection);
+
 
   const { totalIncome, totalExpenses, totalTrips, netBalance } = useMemo(() => {
-    const filteredTrips = allTrips.filter(trip => getMonthName(trip.date) === selectedMonth.toLowerCase());
-    const filteredExpenses = allExpenses.filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
+    const filteredTrips = (allTrips || []).filter(trip => getMonthName(trip.date) === selectedMonth.toLowerCase());
+    const filteredExpenses = (allExpenses || []).filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
 
     const totalIncome = filteredTrips.reduce((sum, trip) => sum + trip.price, 0);
     const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
@@ -22,7 +39,7 @@ export function SummaryCards({ selectedMonth }: { selectedMonth: string }) {
     const netBalance = totalIncome - totalExpenses;
     
     return { totalIncome, totalExpenses, totalTrips, netBalance };
-  }, [selectedMonth]);
+  }, [selectedMonth, allTrips, allExpenses]);
 
 
   const summaries = [

@@ -4,8 +4,9 @@ export interface Trip {
   clientName: string;
   address: string;
   material: string;
-  cubes: number;
+  cubicMeters: number;
   price: number;
+  userId?: string;
 }
 
 export interface Expense {
@@ -13,5 +14,6 @@ export interface Expense {
   date: string;
   category: 'Fuel' | 'Maintenance' | 'Tolls' | 'Other';
   amount: number;
-  notes?: string;
+  description?: string;
+  userId?: string;
 }

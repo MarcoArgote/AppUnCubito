@@ -20,8 +20,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { useMemo, useState } from 'react';
-import { allExpenses } from '@/lib/data';
 import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import type { Expense } from '@/lib/types';
 import { ExpenseForm } from './expense-form';
 import {
@@ -42,6 +42,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+
 
 const categoryTranslations: {[key: string]: string} = {
   "Fuel": "Combustible",
@@ -51,17 +54,28 @@ const categoryTranslations: {[key: string]: string} = {
 }
 
 const getMonthName = (dateStr: string) => {
-  const date = new Date(`${dateStr}T00:00:00`);
+  const date = new Date(`${dateStr}T00:00:00Z`);
   return date.toLocaleString('es-CO', { month: 'long', timeZone: 'UTC' });
 }
 
-export function ExpensesTable({ selectedMonth, onExpensesUpdate, expensesData }: { selectedMonth: string, onExpensesUpdate: () => void, expensesData: Expense[] }) {
+export function ExpensesTable({ selectedMonth }: { selectedMonth: string }) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const expensesCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `users/${user.uid}/expenses`);
+  }, [firestore, user]);
+  
+  const { data: expensesData, isLoading } = useCollection<Expense>(expensesCollection);
+
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const { toast } = useToast();
 
   const expenses = useMemo(() => {
+    if(!expensesData) return [];
     return expensesData.filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
   }, [selectedMonth, expensesData]);
 
@@ -76,12 +90,9 @@ export function ExpensesTable({ selectedMonth, onExpensesUpdate, expensesData }:
   };
 
   const confirmDelete = () => {
-    if (selectedExpense) {
-      const index = allExpenses.findIndex(t => t.id === selectedExpense.id);
-      if (index > -1) {
-        allExpenses.splice(index, 1);
-      }
-      onExpensesUpdate();
+    if (selectedExpense && user) {
+      const expenseRef = doc(firestore, `users/${user.uid}/expenses/${selectedExpense.id}`);
+      deleteDocumentNonBlocking(expenseRef);
       setIsDeleteDialogOpen(false);
       setSelectedExpense(null);
       toast({
@@ -92,11 +103,11 @@ export function ExpensesTable({ selectedMonth, onExpensesUpdate, expensesData }:
   };
 
   const handleSave = (expense: Expense) => {
-    const index = allExpenses.findIndex(t => t.id === expense.id);
-    if (index > -1) {
-      allExpenses[index] = expense;
+    if(user) {
+      const expenseRef = doc(firestore, `users/${user.uid}/expenses/${expense.id}`);
+      setDocumentNonBlocking(expenseRef, expense, { merge: true });
     }
-    onExpensesUpdate();
+    setIsEditDialogOpen(false);
   };
 
   return (
@@ -120,13 +131,19 @@ export function ExpensesTable({ selectedMonth, onExpensesUpdate, expensesData }:
               </TableRow>
             </TableHeader>
             <TableBody>
-              {expenses.length > 0 ? expenses.map((expense) => (
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center h-24">
+                    Cargando...
+                  </TableCell>
+                </TableRow>
+              ) : expenses.length > 0 ? expenses.map((expense) => (
                 <TableRow key={expense.id}>
-                  <TableCell>{format(new Date(`${expense.date}T00:00:00`), 'dd/MM/yyyy')}</TableCell>
+                  <TableCell>{format(new Date(`${expense.date}T00:00:00Z`), 'dd/MM/yyyy', { locale: es })}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{categoryTranslations[expense.category] || expense.category}</Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{expense.notes || 'N/A'}</TableCell>
+                  <TableCell className="hidden md:table-cell">{expense.description || 'N/A'}</TableCell>
                   <TableCell className="text-right">{expense.amount.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}</TableCell>
                   <TableCell>
                     <DropdownMenu>

@@ -18,22 +18,40 @@ import {
 import type { Trip, Expense } from '@/lib/types';
 import { ScrollArea } from '../ui/scroll-area';
 import { useMemo } from 'react';
-import { allTrips, allExpenses } from '@/lib/data';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+
 
 const getMonthName = (dateStr: string) => {
-  const date = new Date(dateStr);
-  return date.toLocaleString('es-CO', { month: 'long' });
+  const date = new Date(`${dateStr}T00:00:00Z`);
+  return date.toLocaleString('es-CO', { month: 'long', timeZone: 'UTC' });
 }
 
 export function RecentTransactions({ selectedMonth }: { selectedMonth: string }) {
 
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const tripsCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `users/${user.uid}/trips`);
+  }, [firestore, user]);
+  const { data: allTrips, isLoading: isLoadingTrips } = useCollection<Trip>(tripsCollection);
+
+  const expensesCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `users/${user.uid}/expenses`);
+  }, [firestore, user]);
+  const { data: allExpenses, isLoading: isLoadingExpenses } = useCollection<Expense>(expensesCollection);
+
+
   const recentTrips = useMemo(() => {
-    return allTrips.filter(trip => getMonthName(trip.date) === selectedMonth.toLowerCase());
-  }, [selectedMonth]);
+    return (allTrips || []).filter(trip => getMonthName(trip.date) === selectedMonth.toLowerCase());
+  }, [selectedMonth, allTrips]);
 
   const recentExpenses = useMemo(() => {
-    return allExpenses.filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
-  }, [selectedMonth]);
+    return (allExpenses || []).filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
+  }, [selectedMonth, allExpenses]);
 
 
   return (
@@ -55,7 +73,9 @@ export function RecentTransactions({ selectedMonth }: { selectedMonth: string })
               </TableRow>
             </TableHeader>
             <TableBody>
-              {recentTrips.length > 0 ? recentTrips.map((trip, index) => (
+              {isLoadingTrips ? (
+                <TableRow><TableCell colSpan={2} className="text-center">Cargando...</TableCell></TableRow>
+              ) : recentTrips.length > 0 ? recentTrips.map((trip, index) => (
                 <TableRow key={index}>
                   <TableCell>
                     <div className="font-medium">{trip.clientName}</div>
@@ -78,11 +98,13 @@ export function RecentTransactions({ selectedMonth }: { selectedMonth: string })
               </TableRow>
             </TableHeader>
             <TableBody>
-              {recentExpenses.length > 0 ? recentExpenses.map((expense, index) => (
+              {isLoadingExpenses ? (
+                <TableRow><TableCell colSpan={2} className="text-center">Cargando...</TableCell></TableRow>
+              ) : recentExpenses.length > 0 ? recentExpenses.map((expense, index) => (
                 <TableRow key={index}>
                   <TableCell>
                     <div className="font-medium">{expense.category}</div>
-                     {expense.notes && <div className="text-sm text-muted-foreground">{expense.notes}</div>}
+                     {expense.description && <div className="text-sm text-muted-foreground">{expense.description}</div>}
                   </TableCell>
                   <TableCell className="text-right">
                     - {expense.amount.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}

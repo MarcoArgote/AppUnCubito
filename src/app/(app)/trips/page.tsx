@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import {
   Select,
   SelectContent,
@@ -22,12 +22,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Trip } from "@/lib/types";
-import { allTrips } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import papaparse from "papaparse";
+import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 
 const getMonthName = (dateStr: string) => {
-    const date = new Date(`${dateStr}T00:00:00`);
+    const date = new Date(`${dateStr}T00:00:00Z`);
     return date.toLocaleString('es-CO', { month: 'long', timeZone: 'UTC' });
 }
 
@@ -36,26 +37,27 @@ export default function TripsPage() {
     new Date().toLocaleString('es-CO', { month: 'long' })
   );
   const [isNewTripDialogOpen, setIsNewTripDialogOpen] = useState(false);
-  const [tripsData, setTripsData] = useState<Trip[]>(allTrips);
   const { toast } = useToast();
-  
-  const forceUpdate = useCallback(() => {
-    setTripsData([...allTrips]);
-  }, []);
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const tripsCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `users/${user.uid}/trips`);
+  }, [firestore, user]);
+
+  const { data: tripsData } = useCollection<Trip>(tripsCollection);
 
   const handleSaveTrip = (trip: Trip) => {
-    const index = allTrips.findIndex(t => t.id === trip.id);
-    if (index > -1) {
-      allTrips[index] = trip;
-    } else {
-      allTrips.unshift(trip);
+    if(user) {
+        const tripRef = doc(firestore, `users/${user.uid}/trips/${trip.id}`);
+        setDocumentNonBlocking(tripRef, trip, { merge: false });
     }
-    forceUpdate();
     setIsNewTripDialogOpen(false);
   };
   
   const handleExport = () => {
-    const monthTrips = tripsData.filter(trip => getMonthName(trip.date) === selectedMonth.toLowerCase());
+    const monthTrips = (tripsData || []).filter(trip => getMonthName(trip.date) === selectedMonth.toLowerCase());
     
     if (monthTrips.length === 0) {
       toast({
@@ -72,7 +74,7 @@ export default function TripsPage() {
       Cliente: t.clientName,
       Direccion: t.address,
       Material: t.material,
-      "Metros Cubicos": t.cubes,
+      "Metros Cubicos": t.cubicMeters,
       Precio: t.price
     }));
 
@@ -138,7 +140,7 @@ export default function TripsPage() {
           </div>
         }
       />
-      <TripsTable selectedMonth={selectedMonth} onTripsUpdate={forceUpdate} tripsData={tripsData} />
+      <TripsTable selectedMonth={selectedMonth} />
     </>
   );
 }

@@ -20,8 +20,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { useMemo, useState } from 'react';
-import { allTrips } from '@/lib/data';
 import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import type { Trip } from '@/lib/types';
 import { TripForm } from './trip-form';
 import {
@@ -42,19 +42,32 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 
 const getMonthName = (dateStr: string) => {
-  const date = new Date(`${dateStr}T00:00:00`);
-  return date.toLocaleString('es-CO', { month: 'long', timeZone: 'UTC' });
+    const date = new Date(`${dateStr}T00:00:00Z`);
+    return date.toLocaleString('es-CO', { month: 'long', timeZone: 'UTC' });
 }
 
-export function TripsTable({ selectedMonth, onTripsUpdate, tripsData }: { selectedMonth: string, onTripsUpdate: () => void, tripsData: Trip[] }) {
+export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  
+  const tripsCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `users/${user.uid}/trips`);
+  }, [firestore, user]);
+
+  const { data: tripsData, isLoading } = useCollection<Trip>(tripsCollection);
+
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null);
   const { toast } = useToast();
 
   const trips = useMemo(() => {
+    if (!tripsData) return [];
     return tripsData.filter(trip => getMonthName(trip.date) === selectedMonth.toLowerCase());
   }, [selectedMonth, tripsData]);
 
@@ -69,12 +82,9 @@ export function TripsTable({ selectedMonth, onTripsUpdate, tripsData }: { select
   };
 
   const confirmDelete = () => {
-    if (selectedTrip) {
-      const index = allTrips.findIndex(t => t.id === selectedTrip.id);
-      if (index > -1) {
-        allTrips.splice(index, 1);
-      }
-      onTripsUpdate();
+    if (selectedTrip && user) {
+      const tripRef = doc(firestore, `users/${user.uid}/trips/${selectedTrip.id}`);
+      deleteDocumentNonBlocking(tripRef);
       setIsDeleteDialogOpen(false);
       setSelectedTrip(null);
       toast({
@@ -85,11 +95,11 @@ export function TripsTable({ selectedMonth, onTripsUpdate, tripsData }: { select
   };
 
   const handleSave = (trip: Trip) => {
-    const index = allTrips.findIndex(t => t.id === trip.id);
-    if (index > -1) {
-      allTrips[index] = trip;
+    if(user) {
+      const tripRef = doc(firestore, `users/${user.uid}/trips/${trip.id}`);
+      setDocumentNonBlocking(tripRef, trip, { merge: true });
     }
-    onTripsUpdate();
+    setIsEditDialogOpen(false);
   };
 
   return (
@@ -114,14 +124,20 @@ export function TripsTable({ selectedMonth, onTripsUpdate, tripsData }: { select
               </TableRow>
             </TableHeader>
             <TableBody>
-              {trips.length > 0 ? trips.map((trip) => (
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center h-24">
+                    Cargando...
+                  </TableCell>
+                </TableRow>
+              ) : trips.length > 0 ? trips.map((trip) => (
                 <TableRow key={trip.id}>
-                  <TableCell>{format(new Date(`${trip.date}T00:00:00`), 'dd/MM/yyyy')}</TableCell>
+                  <TableCell>{format(new Date(`${trip.date}T00:00:00Z`), 'dd/MM/yyyy', { locale: es })}</TableCell>
                   <TableCell className="font-medium">{trip.clientName}</TableCell>
                   <TableCell className="hidden md:table-cell">
                       <Badge variant="secondary">{trip.material}</Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell text-right">{trip.cubes}</TableCell>
+                  <TableCell className="hidden md:table-cell text-right">{trip.cubicMeters}</TableCell>
                   <TableCell className="text-right">{trip.price.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}</TableCell>
                   <TableCell>
                     <DropdownMenu>

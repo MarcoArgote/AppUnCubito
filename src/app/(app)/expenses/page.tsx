@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import {
   Select,
   SelectContent,
@@ -22,12 +22,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Expense } from "@/lib/types";
-import { allExpenses } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import papaparse from "papaparse";
+import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+
 
 const getMonthName = (dateStr: string) => {
-    const date = new Date(`${dateStr}T00:00:00`);
+    const date = new Date(`${dateStr}T00:00:00Z`);
     return date.toLocaleString('es-CO', { month: 'long', timeZone: 'UTC' });
 }
 
@@ -36,26 +38,28 @@ export default function ExpensesPage() {
     new Date().toLocaleString('es-CO', { month: 'long' })
   );
   const [isNewExpenseDialogOpen, setIsNewExpenseDialogOpen] = useState(false);
-  const [expensesData, setExpensesData] = useState<Expense[]>(allExpenses);
   const { toast } = useToast();
+  const { user } = useUser();
+  const firestore = useFirestore();
 
-  const forceUpdate = useCallback(() => {
-    setExpensesData([...allExpenses]);
-  }, []);
+  const expensesCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `users/${user.uid}/expenses`);
+  }, [firestore, user]);
+
+  const { data: expensesData } = useCollection<Expense>(expensesCollection);
+
 
   const handleSaveExpense = (expense: Expense) => {
-    const index = allExpenses.findIndex(e => e.id === expense.id);
-    if (index > -1) {
-      allExpenses[index] = expense;
-    } else {
-      allExpenses.unshift(expense);
+    if (user) {
+        const expenseRef = doc(firestore, `users/${user.uid}/expenses/${expense.id}`);
+        setDocumentNonBlocking(expenseRef, expense, { merge: false });
     }
-    forceUpdate();
     setIsNewExpenseDialogOpen(false);
   };
   
   const handleExport = () => {
-    const monthExpenses = expensesData.filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
+    const monthExpenses = (expensesData || []).filter(expense => getMonthName(expense.date) === selectedMonth.toLowerCase());
     
     if (monthExpenses.length === 0) {
       toast({
@@ -71,7 +75,7 @@ export default function ExpensesPage() {
       Fecha: e.date,
       Categoria: e.category,
       Monto: e.amount,
-      Notas: e.notes || ''
+      Notas: e.description || ''
     }));
 
     const csv = papaparse.unparse(dataToExport);
@@ -137,7 +141,7 @@ export default function ExpensesPage() {
           </div>
         }
       />
-      <ExpensesTable selectedMonth={selectedMonth} onExpensesUpdate={forceUpdate} expensesData={expensesData} />
+      <ExpensesTable selectedMonth={selectedMonth} />
     </>
   );
 }

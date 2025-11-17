@@ -3,34 +3,81 @@
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useMemo } from 'react';
+import type { Trip, Expense } from '@/lib/types';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { getWeeksInMonth, startOfMonth, getWeek } from 'date-fns';
 
-const monthlyData = {
-  octubre: [
-    { name: 'Sem 1', income: 4000, expenses: 2400 },
-    { name: 'Sem 2', income: 3000, expenses: 1398 },
-    { name: 'Sem 3', income: 9800, expenses: 2000 },
-    { name: 'Sem 4', income: 3908, expenses: 2780 },
-  ],
-  noviembre: [
-    { name: 'Sem 1', income: 4500, expenses: 2300 },
-    { name: 'Sem 2', income: 3200, expenses: 1500 },
-    { name: 'Sem 3', income: 8800, expenses: 2100 },
-    { name: 'Sem 4', income: 4200, expenses: 3100 },
-  ],
-  diciembre: [
-    { name: 'Sem 1', income: 5000, expenses: 2800 },
-    { name: 'Sem 2', income: 3500, expenses: 1800 },
-    { name: 'Sem 3', income: 10500, expenses: 2400 },
-    { name: 'Sem 4', income: 4800, expenses: 3500 },
-  ],
+const getMonthName = (dateStr: string) => {
+  const date = new Date(`${dateStr}T00:00:00Z`);
+  return date.toLocaleString('es-CO', { month: 'long', timeZone: 'UTC' });
 };
 
+const getMonthNumber = (monthName: string) => {
+  const months = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  return months.indexOf(monthName.toLowerCase());
+};
 
 export function OverviewChart({ selectedMonth }: { selectedMonth: string }) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const tripsCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `users/${user.uid}/trips`);
+  }, [firestore, user]);
+  const { data: allTrips } = useCollection<Trip>(tripsCollection);
+
+  const expensesCollection = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, `users/${user.uid}/expenses`);
+  }, [firestore, user]);
+  const { data: allExpenses } = useCollection<Expense>(expensesCollection);
+  
   const data = useMemo(() => {
-    const monthKey = selectedMonth.toLowerCase() as keyof typeof monthlyData;
-    return monthlyData[monthKey] || [];
-  }, [selectedMonth]);
+    const monthKey = selectedMonth.toLowerCase();
+    const currentYear = new Date().getFullYear();
+    const monthNumber = getMonthNumber(monthKey);
+    
+    if (monthNumber === -1) return [];
+
+    const monthDate = new Date(currentYear, monthNumber, 1);
+    const numWeeks = getWeeksInMonth(monthDate);
+    const firstDayOfMonth = startOfMonth(monthDate);
+    // The week number for the first day of the month, according to ISO 8601.
+    // Weeks start on Monday.
+    const firstWeekOfMonth = getWeek(firstDayOfMonth, { weekStartsOn: 1 });
+
+    const weeklyData = Array.from({ length: numWeeks }, (_, i) => ({
+      name: `Sem ${i + 1}`,
+      income: 0,
+      expenses: 0,
+    }));
+    
+    (allTrips || []).forEach(trip => {
+      const tripDate = new Date(`${trip.date}T00:00:00Z`);
+      if (getMonthName(trip.date) === monthKey) {
+        const weekOfYear = getWeek(tripDate, { weekStartsOn: 1 });
+        const weekIndex = weekOfYear - firstWeekOfMonth;
+        if (weekIndex >= 0 && weekIndex < numWeeks) {
+          weeklyData[weekIndex].income += trip.price;
+        }
+      }
+    });
+
+    (allExpenses || []).forEach(expense => {
+      const expenseDate = new Date(`${expense.date}T00:00:00Z`);
+      if (getMonthName(expense.date) === monthKey) {
+        const weekOfYear = getWeek(expenseDate, { weekStartsOn: 1 });
+        const weekIndex = weekOfYear - firstWeekOfMonth;
+        if (weekIndex >= 0 && weekIndex < numWeeks) {
+          weeklyData[weekIndex].expenses += expense.amount;
+        }
+      }
+    });
+
+    return weeklyData;
+  }, [selectedMonth, allTrips, allExpenses]);
 
   return (
     <Card>

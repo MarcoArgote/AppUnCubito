@@ -17,9 +17,11 @@ import type { VoiceEntryExpenseDetailsOutput } from '@/ai/flows/voice-entry-expe
 import { VoiceEntryModal } from '../voice-entry-modal';
 import type { Expense } from '@/lib/types';
 import { format } from 'date-fns';
+import { useUser } from '@/firebase';
 
 export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense | null, onSave: (expense: Omit<Expense, 'id'> | Expense) => void, onCancel: () => void }) {
   const { toast } = useToast();
+  const { user } = useUser();
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
   
   const [category, setCategory] = useState<string | undefined>(expense?.category);
@@ -38,16 +40,21 @@ export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense |
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+     if (!user) {
+      toast({ title: "Error", description: "Debes iniciar sesión para registrar un gasto.", variant: "destructive"});
+      return;
+    }
     const formData = new FormData(e.currentTarget);
     const data = Object.fromEntries(formData.entries());
     
     const newExpense = {
         ...expense,
-        id: expense?.id || new Date().toISOString(),
+        id: expense?.id || new Date().getTime().toString(),
         date: data.date as string,
         category: data.category as 'Fuel' | 'Maintenance' | 'Tolls' | 'Other',
         amount: Number(data.amount),
-        notes: data.notes as string,
+        description: data.description as string,
+        userId: user.uid,
     }
 
     onSave(newExpense);
@@ -63,7 +70,7 @@ export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense |
     const form = document.getElementById('expense-form') as HTMLFormElement;
     if (form) {
       (form.elements.namedItem('amount') as HTMLInputElement).value = data.amount.toString();
-      (form.elements.namedItem('notes') as HTMLTextAreaElement).value = data.notes || '';
+      (form.elements.namedItem('description') as HTMLTextAreaElement).value = data.notes || '';
       const formattedCategory = data.category.charAt(0).toUpperCase() + data.category.slice(1);
       setCategory(formattedCategory);
     }
@@ -76,11 +83,11 @@ export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense |
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="date">Fecha</Label>
-            <Input id="date" name="date" type="date" value={date} onChange={e => setDate(e.target.value)} />
+            <Input id="date" name="date" type="date" value={date} onChange={e => setDate(e.target.value)} required/>
           </div>
            <div className="space-y-2">
             <Label htmlFor="category">Categoría</Label>
-            <Select name="category" value={category} onValueChange={setCategory} defaultValue={expense?.category}>
+            <Select name="category" value={category} onValueChange={setCategory} defaultValue={expense?.category} required>
               <SelectTrigger id="category">
                 <SelectValue placeholder="Seleccione una categoría" />
               </SelectTrigger>
@@ -95,11 +102,11 @@ export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense |
         </div>
         <div className="space-y-2">
            <Label htmlFor="amount">Monto (BOB)</Label>
-           <Input id="amount" name="amount" type="number" step="0.01" placeholder="150.00" defaultValue={expense?.amount} />
+           <Input id="amount" name="amount" type="number" step="0.01" placeholder="150.00" defaultValue={expense?.amount} required/>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="notes">Notas</Label>
-          <Textarea id="notes" name="notes" placeholder="Notas opcionales sobre el gasto" defaultValue={expense?.notes} />
+          <Label htmlFor="description">Notas</Label>
+          <Textarea id="description" name="description" placeholder="Notas opcionales sobre el gasto" defaultValue={expense?.description} />
         </div>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pt-4">
            <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>

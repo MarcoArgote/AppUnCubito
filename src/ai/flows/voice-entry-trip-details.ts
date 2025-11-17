@@ -48,7 +48,7 @@ const prompt = ai.definePrompt({
 - Client Name: The name of the client.
 - Address: The address of the destination. If the address is not mentioned, you should output an empty string for the address.
 - Material: The material or work done (e.g., 'arena', 'grava').
-- Cubes: The quantity in cubic meters (e.g., '1 cubo', '10 metros').
+- Cubes: The quantity in cubic meters (e.g., '1 cubo', '10 metros'). This corresponds to cubicMeters.
 - Price: The price for the trip.
 
 Voice Note: {{{voiceNote}}}
