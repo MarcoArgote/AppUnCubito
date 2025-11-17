@@ -110,7 +110,7 @@ export default function RegisterPage() {
             <div className="space-y-2">
               <Label htmlFor="password">Contraseña</Label>
               <div className="relative">
-                <Input id="password" type={showPassword ? 'text' : 'password'} required value={password} onChange={e => setPassword(e.target.value)} />
+                <Input id="password" type={showPassword ? 'text' : 'password'} placeholder="********" required value={password} onChange={e => setPassword(e.target.value)} />
                 <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}

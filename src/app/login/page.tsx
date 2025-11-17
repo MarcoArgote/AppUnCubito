@@ -24,8 +24,8 @@ export default function LoginPage() {
   const auth = useAuth();
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
-  const [email, setEmail] = useState('conductor@example.com');
-  const [password, setPassword] = useState('password');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
 
@@ -86,7 +86,7 @@ export default function LoginPage() {
                   </Link>
                 </div>
                 <div className="relative">
-                    <Input id="password" type={showPassword ? 'text' : 'password'} required value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <Input id="password" type={showPassword ? 'text' : 'password'} placeholder="********" required value={password} onChange={(e) => setPassword(e.target.value)} />
                     <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
