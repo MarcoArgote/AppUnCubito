@@ -33,6 +33,7 @@ const SpeechRecognition =
 export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted }: VoiceEntryModalProps) {
   const [status, setStatus] = useState<Status>('idle');
   const [transcript, setTranscript] = useState('');
+  const [errorDetails, setErrorDetails] = useState('');
   const speechRecognitionRef = useRef<SpeechRecognition | null>(null);
   const { toast } = useToast();
 
@@ -64,9 +65,25 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
     };
 
     recognition.onerror = (event) => {
-        console.error('Speech recognition error', event.error);
+        let description = 'No se pudo procesar el audio.';
+        switch (event.error) {
+            case 'no-speech':
+                description = 'No se detectó voz. Por favor, hable más claro.';
+                break;
+            case 'audio-capture':
+                description = 'No se pudo acceder al micrófono. Verifique los permisos.';
+                break;
+            case 'not-allowed':
+                description = 'Permiso para usar el micrófono denegado.';
+                break;
+            case 'network':
+                description = 'Error de red. Verifique su conexión a internet.';
+                break;
+        }
+        console.error('Speech recognition error:', event.error);
+        setErrorDetails(description);
         setStatus('error');
-        toast({ title: 'Error de Reconocimiento', description: 'No se pudo procesar el audio.', variant: 'destructive' });
+        toast({ title: 'Error de Reconocimiento', description: description, variant: 'destructive' });
     }
 
     speechRecognitionRef.current = recognition;
@@ -75,14 +92,16 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
     return () => {
       speechRecognitionRef.current?.stop();
     };
-  }, []);
+  }, [toast]);
 
   const startRecording = () => {
     if (speechRecognitionRef.current) {
         setStatus('recording');
         setTranscript('');
+        setErrorDetails('');
         speechRecognitionRef.current.start();
     } else {
+        setErrorDetails('No se pudo inicializar el reconocimiento de voz.');
         setStatus('error');
         toast({ title: 'Error de Micrófono', description: 'No se pudo inicializar el reconocimiento de voz.', variant: 'destructive' });
     }
@@ -102,8 +121,10 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
   
   const processText = async (text: string) => {
     if (!text.trim()) {
+        const description = 'No se detectó voz. Por favor, intente grabar de nuevo.';
+        setErrorDetails(description);
         setStatus('error');
-        toast({ title: 'No se detectó voz', description: 'Por favor, intente grabar de nuevo.', variant: 'destructive'});
+        toast({ title: 'No se detectó voz', description: description, variant: 'destructive'});
         return;
     }
     
@@ -119,6 +140,7 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
       setTimeout(() => setIsOpen(false), 1500);
     } catch (e) {
       console.error('AI processing error:', e);
+      setErrorDetails('No se pudieron extraer los detalles. Inténtelo de nuevo.');
       setStatus('error');
     }
   };
@@ -126,11 +148,14 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
   const resetState = () => {
     setStatus('idle');
     setTranscript('');
+    setErrorDetails('');
   };
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
-      speechRecognitionRef.current?.stop();
+      if (status === 'recording') {
+        speechRecognitionRef.current?.stop();
+      }
       resetState();
     }
     setIsOpen(open);
@@ -166,9 +191,9 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
         );
       case 'error':
         return (
-          <div className="flex flex-col items-center gap-4">
+          <div className="flex flex-col items-center gap-4 text-center">
             <AlertTriangle className="h-20 w-20 text-destructive" />
-            <p className="text-muted-foreground">Algo salió mal. Por favor, inténtelo de nuevo.</p>
+            <p className="text-muted-foreground">{errorDetails || 'Algo salió mal. Por favor, inténtelo de nuevo.'}</p>
           </div>
         );
       case 'idle':
@@ -197,7 +222,7 @@ export function VoiceEntryModal({ isOpen, setIsOpen, entryType, onDataExtracted 
         <DialogFooter>
           {status === 'idle' && <Button onClick={startRecording} className="w-full bg-accent hover:bg-accent/90">Iniciar Grabación</Button>}
           {status === 'recording' && <Button onClick={stopRecording} className="w-full" variant="destructive"><StopCircle className="mr-2"/>Detener Grabación</Button>}
-          {status === 'error' && <Button onClick={resetState} className="w-full" variant="outline">Intentar de Nuevo</Button>}
+          {status === 'error' && <Button onClick={startRecording} className="w-full" variant="outline">Intentar de Nuevo</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
