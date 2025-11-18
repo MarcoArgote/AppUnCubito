@@ -139,10 +139,10 @@ export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
                      </div>
                      <div className="text-sm text-muted-foreground">
                         <p>{trip.address}</p>
-                        <p>
+                        <div>
                           <Badge variant="secondary" className="mr-2">{trip.material}</Badge>
                           <span>{trip.cubicMeters} m³</span>
-                        </p>
+                        </div>
                      </div>
                      <div className="text-right font-semibold">
                         {trip.price.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}
