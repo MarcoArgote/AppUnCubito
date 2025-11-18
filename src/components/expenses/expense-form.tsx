@@ -18,6 +18,7 @@ import { VoiceEntryModal } from '../voice-entry-modal';
 import type { Expense } from '@/lib/types';
 import { format } from 'date-fns';
 import { useUser } from '@/firebase';
+import { DatePicker } from '../ui/date-picker';
 
 export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense | null, onSave: (expense: Omit<Expense, 'id'> | Expense) => void, onCancel: () => void }) {
   const { toast } = useToast();
@@ -29,12 +30,12 @@ export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense |
     if (expense?.date) {
       const datePart = expense.date.split('T')[0];
       const [year, month, day] = datePart.split('-').map(Number);
-      return format(new Date(year, month - 1, day), 'yyyy-MM-dd');
+      return new Date(year, month - 1, day);
     }
-    return format(new Date(), 'yyyy-MM-dd');
+    return new Date();
   };
 
-  const [date, setDate] = useState(getInitialDate());
+  const [date, setDate] = useState<Date | undefined>(getInitialDate());
 
   useEffect(() => {
     if (expense) {
@@ -42,7 +43,7 @@ export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense |
       setDate(getInitialDate());
     } else {
       setCategory(undefined);
-      setDate(format(new Date(), 'yyyy-MM-dd'));
+      setDate(new Date());
     }
   }, [expense]);
 
@@ -53,12 +54,17 @@ export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense |
       toast({ title: "Error", description: "Debes iniciar sesión para registrar un gasto.", variant: "destructive"});
       return;
     }
+    if (!date) {
+      toast({ title: "Error", description: "Por favor, seleccione una fecha.", variant: "destructive"});
+      return;
+    }
+
     const formData = new FormData(e.currentTarget);
     const data = Object.fromEntries(formData.entries());
     
     const newExpense: Expense = {
         id: expense?.id || new Date().getTime().toString(),
-        date: data.date as string,
+        date: format(date, 'yyyy-MM-dd'),
         category: data.category as 'Fuel' | 'Maintenance' | 'Tolls' | 'Other',
         amount: Number(data.amount),
         description: data.description as string,
@@ -91,7 +97,7 @@ export function ExpenseForm({ expense, onSave, onCancel }: { expense?: Expense |
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="date">Fecha</Label>
-            <Input id="date" name="date" type="date" value={date} onChange={e => setDate(e.target.value)} required/>
+            <DatePicker date={date} setDate={setDate} />
           </div>
            <div className="space-y-2">
             <Label htmlFor="category">Categoría</Label>

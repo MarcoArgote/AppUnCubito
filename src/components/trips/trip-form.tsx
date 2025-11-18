@@ -10,6 +10,7 @@ import { VoiceEntryModal } from '../voice-entry-modal';
 import type { Trip } from '@/lib/types';
 import { format } from 'date-fns';
 import { useUser } from '@/firebase';
+import { DatePicker } from '../ui/date-picker';
 
 export function TripForm({ trip, onSave, onCancel }: { trip?: Trip | null, onSave: (trip: Omit<Trip, 'id'> | Trip) => void, onCancel: () => void }) {
   const { toast } = useToast();
@@ -18,17 +19,14 @@ export function TripForm({ trip, onSave, onCancel }: { trip?: Trip | null, onSav
   
   const getInitialDate = () => {
     if (trip?.date) {
-      // Handles both 'yyyy-MM-dd' and ISO with time
       const datePart = trip.date.split('T')[0];
-      // new Date('2023-11-20') can be off by one day due to timezone.
-      // new Date(year, monthIndex, day) is safer.
       const [year, month, day] = datePart.split('-').map(Number);
-      return format(new Date(year, month - 1, day), 'yyyy-MM-dd');
+      return new Date(year, month - 1, day);
     }
-    return format(new Date(), 'yyyy-MM-dd');
+    return new Date();
   };
 
-  const [date, setDate] = useState(getInitialDate());
+  const [date, setDate] = useState<Date | undefined>(getInitialDate());
 
   useEffect(() => {
     setDate(getInitialDate());
@@ -41,13 +39,17 @@ export function TripForm({ trip, onSave, onCancel }: { trip?: Trip | null, onSav
       toast({ title: "Error", description: "Debes iniciar sesión para registrar un viaje.", variant: "destructive"});
       return;
     }
+    if (!date) {
+      toast({ title: "Error", description: "Por favor, seleccione una fecha.", variant: "destructive"});
+      return;
+    }
 
     const formData = new FormData(e.currentTarget);
     const data = Object.fromEntries(formData.entries());
     
     const newTrip: Trip = {
       id: trip?.id || new Date().getTime().toString(),
-      date: data.date as string,
+      date: format(date, 'yyyy-MM-dd'),
       clientName: data.clientName as string,
       address: data.address as string,
       material: data.material as string,
@@ -82,7 +84,7 @@ export function TripForm({ trip, onSave, onCancel }: { trip?: Trip | null, onSav
       <form id="trip-form" onSubmit={handleSubmit} className="grid gap-4 py-4">
         <div className="space-y-2">
           <Label htmlFor="date">Fecha</Label>
-          <Input id="date" name="date" type="date" value={date} onChange={e => setDate(e.target.value)} required/>
+          <DatePicker date={date} setDate={setDate} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="clientName">Nombre del Cliente</Label>
