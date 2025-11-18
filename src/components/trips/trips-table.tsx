@@ -117,10 +117,10 @@ export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
               ) : trips.length > 0 ? (
                 <div className="space-y-4">
                 {trips.map((trip) => (
-                  <div key={trip.id} className="border rounded-lg p-4 space-y-2">
+                  <div key={trip.id} className="border rounded-lg p-4 space-y-3">
                      <div className="flex justify-between items-start">
                         <div>
-                           <div className="font-medium">{trip.clientName}</div>
+                           <div className="font-medium text-lg">{trip.clientName}</div>
                            <div className="text-sm text-muted-foreground">{format(new Date(trip.date), 'dd/MM/yyyy', { locale: es })}</div>
                         </div>
                         <DropdownMenu>
@@ -137,14 +137,21 @@ export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
                           </DropdownMenuContent>
                         </DropdownMenu>
                      </div>
-                     <div className="text-sm text-muted-foreground">
-                        <p>{trip.address}</p>
-                        <div>
-                          <Badge variant="secondary" className="mr-2">{trip.material}</Badge>
-                          <span>{trip.cubicMeters} m³</span>
+                     <div className="text-sm border-t border-dashed pt-3 space-y-2">
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Dirección:</span>
+                            <span className="font-medium text-right">{trip.address}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Material:</span>
+                            <Badge variant="secondary">{trip.material}</Badge>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Volumen:</span>
+                            <span className="font-medium">{trip.cubicMeters} m³</span>
                         </div>
                      </div>
-                     <div className="text-right font-semibold">
+                     <div className="text-right font-bold text-lg text-primary pt-3 border-t">
                         {trip.price.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}
                      </div>
                   </div>
