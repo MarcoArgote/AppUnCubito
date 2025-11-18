@@ -102,6 +102,14 @@ export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
     setIsEditDialogOpen(false);
   };
 
+  const formatDate = (dateString: string) => {
+    // The date is stored as 'YYYY-MM-DD'. We need to parse it correctly,
+    // assuming UTC to avoid timezone shifts.
+    const [year, month, day] = dateString.split('-').map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return format(date, 'dd/MM/yy', { locale: es });
+  };
+
   return (
     <>
       <Card>
@@ -121,7 +129,7 @@ export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
                      <div className="flex justify-between items-start">
                         <div>
                            <div className="font-medium text-lg">{trip.clientName}</div>
-                           <div className="text-sm text-muted-foreground">{format(new Date(trip.date), 'dd/MM/yyyy', { locale: es })}</div>
+                           <div className="text-sm text-muted-foreground">{formatDate(trip.date)}</div>
                         </div>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -140,11 +148,11 @@ export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
                      <div className="text-sm border-t border-dashed pt-3 space-y-2">
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Dirección:</span>
-                            <span className="font-medium text-right">{trip.address}</span>
+                            <span className="font-medium text-right text-wrap">{trip.address}</span>
                         </div>
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Material:</span>
-                            <Badge variant="secondary">{trip.material}</Badge>
+                             <Badge variant="secondary">{trip.material}</Badge>
                         </div>
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Volumen:</span>
@@ -187,7 +195,7 @@ export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
                   </TableRow>
                 ) : trips.length > 0 ? trips.map((trip) => (
                   <TableRow key={trip.id}>
-                    <TableCell>{format(new Date(trip.date), 'dd/MM/yyyy', { locale: es })}</TableCell>
+                    <TableCell>{formatDate(trip.date)}</TableCell>
                     <TableCell className="font-medium">{trip.clientName}</TableCell>
                     <TableCell>{trip.address}</TableCell>
                     <TableCell>

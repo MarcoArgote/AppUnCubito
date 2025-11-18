@@ -109,6 +109,13 @@ export function ExpensesTable({ selectedMonth }: { selectedMonth: string }) {
     }
     setIsEditDialogOpen(false);
   };
+  
+  const formatDate = (dateString: string) => {
+    const [year, month, day] = dateString.split('-').map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return format(date, 'dd/MM/yy', { locale: es });
+  };
+
 
   return (
     <>
@@ -139,7 +146,7 @@ export function ExpensesTable({ selectedMonth }: { selectedMonth: string }) {
                 </TableRow>
               ) : expenses.length > 0 ? expenses.map((expense) => (
                 <TableRow key={expense.id}>
-                  <TableCell>{format(new Date(expense.date), 'dd/MM/yyyy', { locale: es })}</TableCell>
+                  <TableCell>{formatDate(expense.date)}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{categoryTranslations[expense.category] || expense.category}</Badge>
                   </TableCell>
