@@ -110,60 +110,110 @@ export function TripsTable({ selectedMonth }: { selectedMonth: string }) {
           <CardDescription>Un registro de sus viajes para {selectedMonth.charAt(0).toUpperCase() + selectedMonth.slice(1)}.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Fecha</TableHead>
-                <TableHead>Cliente</TableHead>
-                <TableHead className="hidden md:table-cell">Material</TableHead>
-                <TableHead className="hidden md:table-cell text-right">Metros Cúbicos (m³)</TableHead>
-                <TableHead className="text-right">Precio</TableHead>
-                <TableHead>
-                  <span className="sr-only">Acciones</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center h-24">
-                    Cargando...
-                  </TableCell>
-                </TableRow>
-              ) : trips.length > 0 ? trips.map((trip) => (
-                <TableRow key={trip.id}>
-                  <TableCell>{format(new Date(trip.date), 'dd/MM/yyyy', { locale: es })}</TableCell>
-                  <TableCell className="font-medium">{trip.clientName}</TableCell>
-                  <TableCell className="hidden md:table-cell">
-                      <Badge variant="secondary">{trip.material}</Badge>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell text-right">{trip.cubicMeters}</TableCell>
-                  <TableCell className="text-right">{trip.price.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}</TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Alternar menú</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => handleEdit(trip)}>Editar</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDelete(trip)}>Eliminar</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              )) : (
-                 <TableRow>
-                  <TableCell colSpan={6} className="text-center h-24">
-                    No hay viajes para este mes.
-                  </TableCell>
-                </TableRow>
+          {/* Mobile View */}
+          <div className="md:hidden">
+             {isLoading ? (
+                <div className="text-center p-4">Cargando...</div>
+              ) : trips.length > 0 ? (
+                <div className="space-y-4">
+                {trips.map((trip) => (
+                  <div key={trip.id} className="border rounded-lg p-4 space-y-2">
+                     <div className="flex justify-between items-start">
+                        <div>
+                           <div className="font-medium">{trip.clientName}</div>
+                           <div className="text-sm text-muted-foreground">{format(new Date(trip.date), 'dd/MM/yyyy', { locale: es })}</div>
+                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Alternar menú</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => handleEdit(trip)}>Editar</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDelete(trip)}>Eliminar</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                     </div>
+                     <div className="text-sm text-muted-foreground">
+                        <p>{trip.address}</p>
+                        <p>
+                          <Badge variant="secondary" className="mr-2">{trip.material}</Badge>
+                          <span>{trip.cubicMeters} m³</span>
+                        </p>
+                     </div>
+                     <div className="text-right font-semibold">
+                        {trip.price.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}
+                     </div>
+                  </div>
+                ))}
+                </div>
+              ) : (
+                <div className="text-center p-4 text-muted-foreground">No hay viajes para este mes.</div>
               )}
-            </TableBody>
-          </Table>
+          </div>
+          
+          {/* Desktop View */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Fecha</TableHead>
+                  <TableHead>Cliente</TableHead>
+                  <TableHead>Dirección</TableHead>
+                  <TableHead>Material</TableHead>
+                  <TableHead className="text-right">m³</TableHead>
+                  <TableHead className="text-right">Precio</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Acciones</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center h-24">
+                      Cargando...
+                    </TableCell>
+                  </TableRow>
+                ) : trips.length > 0 ? trips.map((trip) => (
+                  <TableRow key={trip.id}>
+                    <TableCell>{format(new Date(trip.date), 'dd/MM/yyyy', { locale: es })}</TableCell>
+                    <TableCell className="font-medium">{trip.clientName}</TableCell>
+                    <TableCell>{trip.address}</TableCell>
+                    <TableCell>
+                        <Badge variant="secondary">{trip.material}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">{trip.cubicMeters}</TableCell>
+                    <TableCell className="text-right">{trip.price.toLocaleString('es-BO', { style: 'currency', currency: 'BOB' })}</TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button aria-haspopup="true" size="icon" variant="ghost">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Alternar menú</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                          <DropdownMenuItem onClick={() => handleEdit(trip)}>Editar</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDelete(trip)}>Eliminar</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                )) : (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center h-24">
+                      No hay viajes para este mes.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
       
