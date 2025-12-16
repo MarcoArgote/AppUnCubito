@@ -21,7 +21,7 @@ import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -32,6 +32,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -41,6 +42,7 @@ export default function RegisterPage() {
         return;
     }
     
+    setIsLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
@@ -49,8 +51,6 @@ export default function RegisterPage() {
       await updateProfile(user, { displayName: name });
       
       const userRef = doc(firestore, 'users', user.uid);
-      // We use setDoc here with merge:true to create or update the user document.
-      // This is a non-blocking call.
       setDocumentNonBlocking(userRef, {
         id: user.uid,
         username: name,
@@ -69,12 +69,16 @@ export default function RegisterPage() {
           description = 'Este correo electrónico ya está registrado. Por favor, inicia sesión o usa un correo diferente.';
         } else if (error.code === 'auth/weak-password') {
           description = 'La contraseña es demasiado débil. Debe tener al menos 6 caracteres.';
+        } else if (error.code === 'auth/invalid-email') {
+          description = 'El formato del correo electrónico no es válido.';
         }
         toast({
           title: "Error de registro",
           description: description,
           variant: 'destructive'
         });
+    } finally {
+        setIsLoading(false);
     }
   };
 
@@ -94,7 +98,7 @@ export default function RegisterPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Nombre</Label>
-              <Input id="name" placeholder="Ingrese su nombre" required value={name} onChange={e => setName(e.target.value)} />
+              <Input id="name" placeholder="Ingrese su nombre" required value={name} onChange={e => setName(e.target.value)} disabled={isLoading}/>
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Correo Electrónico</Label>
@@ -105,12 +109,13 @@ export default function RegisterPage() {
                 required
                 value={email}
                 onChange={e => setEmail(e.target.value)}
+                disabled={isLoading}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Contraseña</Label>
               <div className="relative">
-                <Input id="password" type={showPassword ? 'text' : 'password'} placeholder="********" required value={password} onChange={e => setPassword(e.target.value)} />
+                <Input id="password" type={showPassword ? 'text' : 'password'} placeholder="********" required value={password} onChange={e => setPassword(e.target.value)} disabled={isLoading}/>
                 <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
@@ -122,8 +127,8 @@ export default function RegisterPage() {
             </div>
           </CardContent>
           <CardFooter className="flex flex-col">
-            <Button type="submit" className="w-full bg-accent hover:bg-accent/90">
-              Crear Cuenta
+            <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={isLoading}>
+              {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Creando cuenta...</> : 'Crear Cuenta'}
             </Button>
             <p className="mt-4 text-center text-sm text-muted-foreground">
               ¿Ya tienes una cuenta?{' '}

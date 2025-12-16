@@ -14,10 +14,11 @@ import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
 import { TruckIcon } from '@/components/icons';
 import Link from 'next/link';
-import { initiateEmailSignIn, useAuth, useUser } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
 
   useEffect(() => {
@@ -36,9 +38,27 @@ export default function LoginPage() {
   }, [user, isUserLoading, router]);
 
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    initiateEmailSignIn(auth, email, password);
+    setIsLoading(true);
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      // onAuthStateChanged will handle the redirect
+    } catch (error: any) {
+        let description = "Ocurrió un error inesperado.";
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+            description = "Correo o contraseña incorrectos. Por favor, verifique sus credenciales.";
+        } else if (error.code === 'auth/invalid-email') {
+            description = 'El formato del correo electrónico no es válido.';
+        }
+        toast({
+            title: 'Error al Iniciar Sesión',
+            description: description,
+            variant: 'destructive',
+        });
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   if (isUserLoading || user) {
@@ -73,6 +93,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={isLoading}
               />
             </div>
             <div className="space-y-2">
@@ -86,7 +107,7 @@ export default function LoginPage() {
                   </Link>
                 </div>
                 <div className="relative">
-                    <Input id="password" type={showPassword ? 'text' : 'password'} placeholder="********" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <Input id="password" type={showPassword ? 'text' : 'password'} placeholder="********" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoading} />
                     <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
@@ -98,8 +119,8 @@ export default function LoginPage() {
             </div>
           </CardContent>
           <CardFooter className="flex flex-col">
-            <Button type="submit" className="w-full bg-accent hover:bg-accent/90">
-              Iniciar Sesión
+            <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={isLoading}>
+              {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Cargando...</> : 'Iniciar Sesión'}
             </Button>
             <p className="mt-4 text-center text-sm text-muted-foreground">
               ¿No tienes una cuenta?{' '}
