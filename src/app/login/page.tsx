@@ -18,7 +18,8 @@ import { useAuth, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, setPersistence, browserSessionPersistence, browserLocalPersistence } from 'firebase/auth';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
 
 
   useEffect(() => {
@@ -42,6 +44,8 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
     try {
+      const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+      await setPersistence(auth, persistence);
       await signInWithEmailAndPassword(auth, email, password);
       // onAuthStateChanged will handle the redirect
     } catch (error: any) {
@@ -116,6 +120,12 @@ export default function LoginPage() {
                         {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                     </button>
                 </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox id="remember-me" checked={rememberMe} onCheckedChange={(checked) => setRememberMe(checked as boolean)} />
+              <Label htmlFor="remember-me" className="text-sm font-medium leading-none cursor-pointer">
+                Recuérdame
+              </Label>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col">
